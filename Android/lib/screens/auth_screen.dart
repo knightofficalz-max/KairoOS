@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../core/api_client.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -24,6 +25,8 @@ class _AuthScreenState extends State<AuthScreen> {
   final _serverCtrl = TextEditingController();
 
   bool _isRegister = false;
+  bool _obscurePassword = true;
+  bool _showServerField = false;
   bool _submitting = false;
   String? _error;
 
@@ -33,6 +36,15 @@ class _AuthScreenState extends State<AuthScreen> {
     widget.api.getBaseUrl().then((url) {
       if (mounted) _serverCtrl.text = url;
     });
+  }
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    _nameCtrl.dispose();
+    _serverCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _submit() async {
@@ -74,15 +86,19 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final logo = widget.themeMode == ThemeMode.light
-        ? 'assets/lightthemelogo.png'
-        : 'assets/darkthemelogo.png';
+    final isDark = widget.themeMode == ThemeMode.dark;
+    final surface = isDark ? const Color(0xFF181818) : const Color(0xFFFFFFFF);
+    final elevated = isDark ? const Color(0xFF222222) : const Color(0xFFF4F0EC);
+    final border = isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E0DC);
+    final textMuted = isDark ? const Color(0xFF9A9A9A) : const Color(0xFF6B6560);
+    final logo = isDark ? 'assets/darkthemelogo.png' : 'assets/lightthemelogo.png';
+    const accent = Color(0xFFFE3605);
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -90,82 +106,284 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.asset(logo, width: 38, height: 38),
+                      Container(
+                        width: 48,
+                        height: 48,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: border),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(9),
+                          child: Image.asset(logo, fit: BoxFit.contain),
+                        ),
                       ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'KairoOS',
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+                      const SizedBox(width: 14),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'KAIROOS ACCESS',
+                            style: GoogleFonts.jetBrainsMono(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.8,
+                              color: accent,
+                            ),
+                          ),
+                          const Text(
+                            'KairoOS',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.6,
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  const Text('One Environment. Every Workflow.'),
                   const SizedBox(height: 24),
-                  if (_error != null)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      margin: const EdgeInsets.only(bottom: 14),
-                      decoration: BoxDecoration(
-                        color: const Color(0x22EF4444),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0x66EF4444)),
-                      ),
-                      child: Text(_error!),
-                    ),
-                  if (_isRegister) ...[
-                    TextField(
-                      controller: _nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
+                  Text(
+                    _isRegister ? 'Create your\nworkspace.' : 'One Environment.\nEvery Workflow.',
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.0,
+                      height: 1.08,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordCtrl,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      border: OutlineInputBorder(),
-                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isRegister
+                        ? 'Provision your synced notes, projects, research, and encrypted AI vault.'
+                        : 'Sign in to continue across Web and Android with revision-safe sync.',
+                    style: TextStyle(fontSize: 14, color: textMuted, height: 1.45),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _serverCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Backend API Base URL',
-                      border: OutlineInputBorder(),
+                  const SizedBox(height: 24),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: elevated,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: border),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: 'Log in',
+                                    active: !_isRegister,
+                                    onTap: () => setState(() {
+                                      _isRegister = false;
+                                      _error = null;
+                                    }),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _SegmentButton(
+                                    label: 'Register',
+                                    active: _isRegister,
+                                    onTap: () => setState(() {
+                                      _isRegister = true;
+                                      _error = null;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          if (_error != null)
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFEF4444).withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.error_outline,
+                                      size: 18, color: Color(0xFFEF4444)),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _error!,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (_isRegister) ...[
+                            TextField(
+                              controller: _nameCtrl,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Full name',
+                                prefixIcon: Icon(Icons.person_outline, size: 20),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          TextField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'Email',
+                              prefixIcon: Icon(Icons.mail_outline, size: 20),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _passwordCtrl,
+                            obscureText: _obscurePassword,
+                            onSubmitted: (_) => _submitting ? null : _submit(),
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                              suffixIcon: IconButton(
+                                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _obscurePassword = !_obscurePassword),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => setState(() => _showServerField = !_showServerField),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.dns_outlined, size: 16, color: textMuted),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'Backend API endpoint',
+                                      style: TextStyle(fontSize: 12, color: textMuted),
+                                    ),
+                                  ),
+                                  Icon(
+                                    _showServerField
+                                        ? Icons.keyboard_arrow_up
+                                        : Icons.keyboard_arrow_down,
+                                    size: 18,
+                                    color: textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (_showServerField) ...[
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _serverCtrl,
+                              style: GoogleFonts.jetBrainsMono(fontSize: 12),
+                              decoration: const InputDecoration(
+                                labelText: 'Backend API Base URL',
+                                hintText: 'https://your-api-domain/api/v1',
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                          FilledButton(
+                            onPressed: _submitting ? null : _submit,
+                            child: _submitting
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(_isRegister ? 'Create Workspace' : 'Continue to Workspace'),
+                                      const SizedBox(width: 8),
+                                      const Icon(Icons.arrow_forward, size: 18),
+                                    ],
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  FilledButton(
-                    onPressed: _submitting ? null : _submit,
-                    child: Text(_submitting
-                        ? 'Connecting...'
-                        : (_isRegister ? 'Create Workspace' : 'Log in')),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _isRegister = !_isRegister),
-                    child: Text(_isRegister
-                        ? 'Already have an account? Log in'
-                        : 'Create a new KairoOS account'),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.verified_user_outlined, size: 14, color: textMuted),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Fernet-encrypted keys · Conflict-safe sync',
+                        style: GoogleFonts.jetBrainsMono(fontSize: 11, color: textMuted),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentButton extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SegmentButton({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFFE3605) : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: active ? Colors.white : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
           ),
         ),
       ),
