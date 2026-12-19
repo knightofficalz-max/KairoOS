@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/api_client.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/splash_screen.dart';
 
 void main() {
@@ -21,8 +22,9 @@ class KairoOSApp extends StatefulWidget {
 
 class _KairoOSAppState extends State<KairoOSApp> {
   final KairoApiClient _api = KairoApiClient();
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.light;
   bool _loading = true;
+  bool _showOnboarding = true;
   bool _authenticated = false;
 
   @override
@@ -34,19 +36,20 @@ class _KairoOSAppState extends State<KairoOSApp> {
   Future<void> _bootstrap() async {
     final startedAt = DateTime.now();
     final prefs = await SharedPreferences.getInstance();
-    final savedTheme = prefs.getString('kairoos_theme') ?? 'dark';
+    final savedTheme = prefs.getString('kairoos_theme') ?? 'light';
+    final seenOnboarding = prefs.getBool('kairoos_onboarding_seen') ?? false;
     final hasSession = await _api.hasSession();
 
-    // Ensure splash animation completes smoothly without feeling sluggish.
     final elapsed = DateTime.now().difference(startedAt);
-    const minSplash = Duration(milliseconds: 1450);
+    const minSplash = Duration(milliseconds: 1400);
     if (elapsed < minSplash) {
       await Future<void>.delayed(minSplash - elapsed);
     }
 
     if (!mounted) return;
     setState(() {
-      _themeMode = savedTheme == 'light' ? ThemeMode.light : ThemeMode.dark;
+      _themeMode = savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
+      _showOnboarding = !seenOnboarding && !hasSession;
       _authenticated = hasSession;
       _loading = false;
     });
@@ -54,20 +57,25 @@ class _KairoOSAppState extends State<KairoOSApp> {
 
   Future<void> _setThemeMode(ThemeMode mode) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('kairoos_theme', mode == ThemeMode.light ? 'light' : 'dark');
+    await prefs.setString('kairoos_theme', mode == ThemeMode.dark ? 'dark' : 'light');
     if (mounted) {
       setState(() => _themeMode = mode);
     }
   }
 
+  Future<void> _completeOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('kairoos_onboarding_seen', true);
+    if (mounted) setState(() => _showOnboarding = false);
+  }
+
   ThemeData _buildTheme(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     const primaryOrange = Color(0xFFFE3605);
-    const primaryHover = Color(0xFFE92E00);
     final bg = isDark ? const Color(0xFF101010) : const Color(0xFFFFFCFA);
     final surface = isDark ? const Color(0xFF181818) : const Color(0xFFFFFFFF);
-    final elevated = isDark ? const Color(0xFF222222) : const Color(0xFFF4F0EC);
-    final border = isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E0DC);
+    final elevated = isDark ? const Color(0xFF222222) : const Color(0xFFEAE8E6);
+    final border = isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E2DF);
     final textPrimary = isDark ? const Color(0xFFFFFCFA) : const Color(0xFF101010);
     final textMuted = isDark ? const Color(0xFF9A9A9A) : const Color(0xFF6B6560);
 
@@ -91,100 +99,58 @@ class _KairoOSAppState extends State<KairoOSApp> {
         foregroundColor: textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
         systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        shape: Border(bottom: BorderSide(color: border, width: 1)),
       ),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: border),
+          borderRadius: BorderRadius.circular(24),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surface,
+        fillColor: elevated,
         hintStyle: TextStyle(color: textMuted, fontSize: 14),
         labelStyle: TextStyle(color: textMuted, fontSize: 14),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: border),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: primaryOrange, width: 1.5),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFEF4444)),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primaryOrange,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: elevated,
-          disabledForegroundColor: textMuted,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          backgroundColor: isDark ? Colors.white : const Color(0xFF101010),
+          foregroundColor: isDark ? const Color(0xFF101010) : Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-        ).copyWith(
-          overlayColor: WidgetStateProperty.all(primaryHover.withValues(alpha: 0.25)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: textPrimary,
           side: BorderSide(color: border),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
       ),
-      chipTheme: ChipThemeData(
-        backgroundColor: elevated,
-        selectedColor: primaryOrange.withValues(alpha: 0.16),
-        side: BorderSide(color: border),
-        labelStyle: TextStyle(color: textPrimary, fontSize: 12, fontWeight: FontWeight.w500),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
-        elevation: 0,
-        indicatorColor: primaryOrange.withValues(alpha: 0.16),
-        surfaceTintColor: Colors.transparent,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 11,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? primaryOrange : textMuted,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            size: 22,
-            color: selected ? primaryOrange : textMuted,
-          );
-        }),
-      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: elevated,
-        contentTextStyle: TextStyle(color: textPrimary, fontSize: 13),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: border),
-        ),
+        backgroundColor: const Color(0xFF101010),
+        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       dividerTheme: DividerThemeData(color: border, thickness: 1),
     );
@@ -210,12 +176,21 @@ class _KairoOSAppState extends State<KairoOSApp> {
         onThemeChanged: _setThemeMode,
         onLoggedOut: () => setState(() => _authenticated = false),
       );
+    } else if (_showOnboarding) {
+      screen = OnboardingScreen(
+        key: const ValueKey('onboarding'),
+        themeMode: _themeMode,
+        onGetStarted: _completeOnboarding,
+        onThemeChanged: _setThemeMode,
+      );
     } else {
       screen = AuthScreen(
         key: const ValueKey('auth'),
         api: _api,
         themeMode: _themeMode,
         onAuthenticated: () => setState(() => _authenticated = true),
+        onBackToWelcome: () => setState(() => _showOnboarding = true),
+        onThemeChanged: _setThemeMode,
       );
     }
 
@@ -226,9 +201,9 @@ class _KairoOSAppState extends State<KairoOSApp> {
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
       home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 350),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
+        duration: const Duration(milliseconds: 380),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
         child: screen,
       ),
     );

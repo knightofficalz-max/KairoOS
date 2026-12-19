@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
-const SESSION_KEY = 'kairoos_splash_seen_v1';
+const SESSION_KEY = 'kairoos_splash_seen_v2';
 
 export const SplashOverlay: React.FC = () => {
   const { logoSrc } = useTheme();
@@ -22,8 +22,8 @@ export const SplashOverlay: React.FC = () => {
     } catch {
       // ignore storage restrictions
     }
-    const fadeTimer = window.setTimeout(() => setLeaving(true), 950);
-    const hideTimer = window.setTimeout(() => setVisible(false), 1320);
+    const fadeTimer = window.setTimeout(() => setLeaving(true), 900);
+    const hideTimer = window.setTimeout(() => setVisible(false), 1280);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);
@@ -38,23 +38,9 @@ export const SplashOverlay: React.FC = () => {
       role="status"
       aria-label="Loading KairoOS"
     >
-      <div className="kairo-splash-glow" aria-hidden="true" />
-      <div className="kairo-splash-inner">
-        <div className="kairo-splash-emblem">
-          <div className="kairo-splash-orbit" aria-hidden="true" />
-          <div className="kairo-splash-logo-box">
-            <img src={logoSrc} alt="KairoOS" />
-          </div>
-        </div>
-        <div className="kairo-splash-eyebrow">
-          <span className="kairo-pulse-dot" />
-          OPERATING ENVIRONMENT
-        </div>
-        <div className="kairo-splash-title">KairoOS</div>
-        <div className="kairo-splash-sub">One Environment. Every Workflow.</div>
-        <div className="kairo-splash-track">
-          <div className="kairo-splash-bar" />
-        </div>
+      <div className="kairo-splash-aura" aria-hidden="true" />
+      <div className="kairo-splash-center">
+        <img src={logoSrc} alt="KairoOS" className="kairo-splash-mark" />
       </div>
     </div>
   );

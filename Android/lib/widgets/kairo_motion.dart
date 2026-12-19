@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 /// Smooth slide-up + fade entrance for editorial cards and sections.
@@ -36,7 +37,7 @@ class _StaggeredRevealState extends State<StaggeredReveal>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
 
-    final delayMs = (widget.index * 65).clamp(0, 420);
+    final delayMs = (widget.index * 55).clamp(0, 360);
     Future<void>.delayed(Duration(milliseconds: delayMs), () {
       if (mounted) _ctrl.forward();
     });
@@ -64,7 +65,7 @@ class _StaggeredRevealState extends State<StaggeredReveal>
   }
 }
 
-/// Subtle tactile press-scale wrapper for stylish interactive cards.
+/// Tactile spring press-scale wrapper for cards and pills.
 class PressScale extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
@@ -106,7 +107,7 @@ class _PressScaleState extends State<PressScale> {
   }
 }
 
-/// Breathing live status dot for sync, provider, and private-mode pills.
+/// Breathing live status dot.
 class PulseDot extends StatefulWidget {
   final Color color;
   final double size;
@@ -181,7 +182,7 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
   }
 }
 
-/// Animated three-dot thinking indicator for AI responses.
+/// Animated three-dot wave indicator for AI thinking states.
 class ThinkingDots extends StatefulWidget {
   final Color color;
 
@@ -266,48 +267,77 @@ class CountUpNumber extends StatelessWidget {
   }
 }
 
-/// Subtle orbiting editorial arc drawn around the splash emblem.
-class OrbitRingPainter extends CustomPainter {
-  final double progress;
-  final Color accent;
-  final Color track;
+/// Diffused multi-hue glowing AI aura orb matching the reference AI screen.
+class DiffusedAuraOrb extends StatefulWidget {
+  final double size;
+  final bool thinking;
 
-  const OrbitRingPainter({
-    required this.progress,
-    required this.accent,
-    required this.track,
+  const DiffusedAuraOrb({
+    super.key,
+    this.size = 160,
+    this.thinking = false,
   });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width / 2) - 2;
+  State<DiffusedAuraOrb> createState() => _DiffusedAuraOrbState();
+}
 
-    final trackPaint = Paint()
-      ..color = track
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    canvas.drawCircle(center, radius, trackPaint);
+class _DiffusedAuraOrbState extends State<DiffusedAuraOrb>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
 
-    final arcPaint = Paint()
-      ..color = accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-
-    final start = progress * 2 * math.pi;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawArc(rect, start, math.pi * 0.55, false, arcPaint);
-
-    final dotAngle = start + math.pi * 0.55;
-    final dotPos = Offset(
-      center.dx + math.cos(dotAngle) * radius,
-      center.dy + math.sin(dotAngle) * radius,
-    );
-    canvas.drawCircle(dotPos, 3.2, Paint()..color = accent);
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3400),
+    )..repeat(reverse: true);
   }
 
   @override
-  bool shouldRepaint(covariant OrbitRingPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.accent != accent;
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, __) {
+        final t = _ctrl.value;
+        final scale = widget.thinking ? 0.96 + (t * 0.14) : 0.94 + (t * 0.08);
+        final angle = t * math.pi * 0.5;
+        return Transform.scale(
+          scale: scale,
+          child: Transform.rotate(
+            angle: angle,
+            child: SizedBox(
+              width: widget.size,
+              height: widget.size,
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Color(0xFFFE3605),
+                        Color(0xFFFF6E3B),
+                        Color(0xFFD946EF),
+                        Color(0xFF8B5CF6),
+                        Color(0xFFF59E0B),
+                        Color(0xFFFE3605),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

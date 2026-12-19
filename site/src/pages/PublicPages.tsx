@@ -2,16 +2,12 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Bot,
   BookOpen,
   Compass,
-  FileText,
   FolderKanban,
   KeyRound,
   Layers,
   ShieldCheck,
-  Smartphone,
-  Sparkles,
   Workflow,
 } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
@@ -24,129 +20,181 @@ export const HomePage: React.FC = () => (
       description="Personal AI operating environment unifying multi-model AI conversations, versioned notes, evidence-first research, documents, projects, and permissioned agents across Web and Android."
     />
 
-    <section className="container" style={{ padding: '80px 24px 56px' }}>
-      <div style={{ maxWidth: 860 }}>
-        <div style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 24 }}>
-          <span className="badge badge-accent">Web Workspace + Android Companion</span>
-          <span className="badge">User-Controlled BYOK AI</span>
-          <span className="badge">Zero Simulated Metrics</span>
-        </div>
-
-        <h1
+    {/* Hero Section matching Reference 1 center showcase */}
+    <section className="container" style={{ padding: '44px 24px 28px' }}>
+      <div className="ref-hero-card">
+        <div
           style={{
-            fontSize: 'clamp(2.5rem, 5.8vw, 4.4rem)',
-            lineHeight: 1.03,
-            letterSpacing: '-0.035em',
-            margin: '0 0 22px',
-            fontWeight: 700,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            marginBottom: 28,
           }}
         >
-          One Environment. Every Workflow.
-        </h1>
+          <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}>
+            <span className="badge badge-accent">Web Workspace + Android Companion</span>
+            <span className="badge">BYOK Vault · Zero Simulated Metrics</span>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <Link to="/register" className="btn btn-primary btn-sm">
+              Create Workspace
+            </Link>
+            <Link to="/login" className="btn btn-sm">
+              Log in
+            </Link>
+          </div>
+        </div>
 
-        <p
-          style={{
-            fontSize: '1.18rem',
-            color: 'var(--text-secondary)',
-            maxWidth: 660,
-            margin: '0 0 32px',
-            lineHeight: 1.6,
-          }}
-        >
-          Work. Research. Create. Think. KairoOS brings multi-model AI conversations, versioned
-          notes, grounded research, documents, projects, and permissioned agents into a single
-          workspace shared across Web and Android.
-        </p>
+        <div className="ref-hero-grid">
+          <div>
+            <h1 className="ref-hero-display">
+              Next-
+              <br />
+              Work.
+              <br />
+              Stay
+            </h1>
+          </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          <Link to="/register" className="btn btn-primary">
-            Create Workspace <ArrowRight size={16} />
-          </Link>
-          <Link to="/features" className="btn">
-            Explore Architecture
-          </Link>
-          <Link to="/login" className="btn btn-ghost">
-            Sign in to existing workspace
-          </Link>
-        </div>
-      </div>
+          <div className="ref-phone-shell" aria-label="KairoOS mobile preview">
+            <div className="ref-phone-screen">
+              <div className="ref-phone-island" />
+              <div className="ref-phone-aura" />
+              <img
+                src="/lightthemelogo.png"
+                alt="KairoOS"
+                style={{ width: 58, height: 58, objectFit: 'contain', position: 'relative', zIndex: 1 }}
+              />
+            </div>
+          </div>
 
-      {/* Architectural pillars */}
-      <div
-        className="card"
-        style={{
-          marginTop: 56,
-          padding: 28,
-          background: 'var(--surface)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 22,
-        }}
-      >
-        <div>
-          <div className="badge" style={{ marginBottom: 12 }}>
-            <Sparkles size={14} /> AI Command Center
-          </div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>Bring Your Own Key & Strict Routing</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Encrypted backend vault for OpenAI-compatible, Anthropic-compatible, and custom HTTPS
-            endpoints. Explicit routing with no silent provider switching.
-          </div>
-        </div>
-        <div>
-          <div className="badge" style={{ marginBottom: 12 }}>
-            <FileText size={14} /> Notes & Documents
-          </div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>Revision-Safe Sync & Citations</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Markdown notes with immutable version history, conflict detection, and page-grounded
-            PDF/text annotations.
-          </div>
-        </div>
-        <div>
-          <div className="badge" style={{ marginBottom: 12 }}>
-            <Bot size={14} /> Permissioned Agents
-          </div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>Human-Approved Actions</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            12 specialized roles plus custom agent builder with separated read/write permissions,
-            handoff chaining, and audit logs.
-          </div>
-        </div>
-        <div>
-          <div className="badge" style={{ marginBottom: 12 }}>
-            <Smartphone size={14} /> Android Native
-          </div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>Share Sheet, Focus & Browser</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            Flutter + Kotlin companion source with Kairo Browser capture, quick tile, and offline
-            SQLite note editing.
+          <div style={{ display: 'grid', gap: 16 }}>
+            <div className="ref-hero-display">
+              Gen.
+              <br />
+              Smart.
+              <br />
+              Calm.
+            </div>
+            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.92rem', maxWidth: 320 }}>
+              KairoOS empowers clarity across AI conversations, versioned notes, grounded research,
+              and permissioned multi-agent workflows.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <hr className="editorial-rule" />
+    {/* Full-bleed Signal Orange Showcase Band (Reference 1 top-left card) */}
+    <section className="container" style={{ padding: '12px 24px 28px' }}>
+      <div className="ref-orange-band">
+        <div className="ref-tilted-preview">
+          <div style={{ fontSize: '0.72rem', fontWeight: 600, marginBottom: 8 }}>
+            Achieve your goals
+          </div>
+          <div
+            style={{
+              fontSize: '1.65rem',
+              fontWeight: 600,
+              letterSpacing: '-0.04em',
+              lineHeight: 1.05,
+              marginBottom: 18,
+            }}
+          >
+            Simplify your workflows. Master your day
+          </div>
+          <Link
+            to="/register"
+            style={{
+              display: 'block',
+              textAlign: 'center',
+              padding: '10px 14px',
+              borderRadius: 999,
+              background: '#101010',
+              color: '#FFFCFA',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+            }}
+          >
+            Get Started
+          </Link>
+        </div>
 
-    {/* How the unified workflow operates */}
-    <section className="container" style={{ padding: '56px 24px' }}>
-      <div style={{ maxWidth: 620, marginBottom: 28 }}>
-        <div className="step-index" style={{ marginBottom: 6 }}>WORKFLOW LOOP</div>
-        <h2 style={{ fontSize: '1.9rem', letterSpacing: '-0.025em', margin: '0 0 8px' }}>
-          From raw capture to verified output.
-        </h2>
-        <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.96rem' }}>
-          Every module shares the same workspace ID, revision guards, and trust tags so external web
-          captures never masquerade as verified research.
-        </p>
+        <div style={{ display: 'grid', gap: 16, justifyItems: 'start' }}>
+          <div className="mono" style={{ fontSize: '0.76rem', fontWeight: 600, letterSpacing: '0.08em' }}>
+            ONE ENVIRONMENT. EVERY WORKFLOW.
+          </div>
+          <h2
+            style={{
+              margin: 0,
+              fontSize: 'clamp(1.7rem, 3.2vw, 2.5rem)',
+              lineHeight: 1.08,
+              letterSpacing: '-0.03em',
+              color: '#101010',
+            }}
+          >
+            KairoOS helps you unify research, notes, tasks, and encrypted BYOK AI — zero overwhelm.
+          </h2>
+          <p style={{ margin: 0, fontSize: '0.98rem', color: 'rgba(16,16,16,0.82)', maxWidth: 480 }}>
+            Every key stays Fernet-encrypted on the backend. Every web capture stays tagged as
+            untrusted external data until you verify it.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <Link to="/register" className="pill-dark-cta">
+              Launch Web Workspace <ArrowRight size={15} />
+            </Link>
+            <Link
+              to="/browser"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '12px 20px',
+                borderRadius: 999,
+                border: '1px solid rgba(16,16,16,0.35)',
+                color: '#101010',
+                fontWeight: 600,
+                fontSize: '0.9rem',
+              }}
+            >
+              Android Companion
+            </Link>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div className="grid-2">
+    {/* Matte Black 01-04 Numbered Editorial Loop (Reference 1 bottom-left card) */}
+    <section className="container" style={{ padding: '12px 24px 36px' }}>
+      <div className="ref-dark-band">
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            gap: 16,
+            marginBottom: 24,
+          }}
+        >
+          <div>
+            <div className="step-index" style={{ marginBottom: 6 }}>WORKFLOW SYSTEM</div>
+            <h2 style={{ margin: 0, fontSize: 'clamp(1.7rem, 3vw, 2.4rem)', letterSpacing: '-0.03em' }}>
+              From raw capture to verified output.
+            </h2>
+          </div>
+          <p style={{ margin: 0, color: '#9A9A9A', fontSize: '0.9rem', maxWidth: 380 }}>
+            Shared workspace ID, revision guards, and transparent trust levels across Web and Android.
+          </p>
+        </div>
+
         {[
           {
             idx: '01',
             title: 'Capture & Import',
-            desc: 'Save excerpts from Kairo Browser (tagged untrusted external web), upload PDF/Markdown/Text documents, or paste lecture transcripts.',
+            desc: 'Clip excerpts from Android Kairo Browser (tagged untrusted external web), upload PDF/Markdown/Text documents, or segment video transcripts.',
           },
           {
             idx: '02',
@@ -156,27 +204,27 @@ export const HomePage: React.FC = () => (
           {
             idx: '03',
             title: 'Synthesize with Grounded AI',
-            desc: 'Attach explicit notes, documents, or research sources to your chosen provider. Inspect contradiction cues and page references.',
+            desc: 'Dispatch prompts strictly to your chosen provider with explicit notes, documents, or research citations attached.',
           },
           {
             idx: '04',
             title: 'Automate Under Approval',
-            desc: 'Run automation templates and multi-agent handoffs with write-action approval gates and recorded execution histories.',
+            desc: 'Chain custom agents and workflow templates with human approval gates on write actions and measured UTC analytics.',
           },
         ].map((step) => (
-          <div key={step.idx} className="card" style={{ display: 'grid', gap: 8 }}>
-            <span className="step-index">STEP {step.idx}</span>
-            <h3 style={{ margin: 0, fontSize: '1.15rem' }}>{step.title}</h3>
-            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.92rem' }}>{step.desc}</p>
+          <div key={step.idx} className="ref-num-row">
+            <div className="ref-big-num">{step.idx}</div>
+            <div>
+              <h3 style={{ margin: '0 0 4px', fontSize: '1.15rem', color: '#FFFCFA' }}>{step.title}</h3>
+              <p style={{ margin: 0, color: '#9A9A9A', fontSize: '0.92rem' }}>{step.desc}</p>
+            </div>
           </div>
         ))}
       </div>
     </section>
 
-    <hr className="editorial-rule" />
-
     {/* Honest Release Status Matrix */}
-    <section className="container" style={{ padding: '56px 24px 40px' }}>
+    <section className="container" style={{ padding: '20px 24px 40px' }}>
       <div style={{ marginBottom: 24 }}>
         <div className="step-index" style={{ marginBottom: 6 }}>TRANSPARENCY</div>
         <h2 style={{ fontSize: '1.9rem', letterSpacing: '-0.025em', margin: 0 }}>
@@ -247,11 +295,12 @@ export const HomePage: React.FC = () => (
     </section>
 
     {/* Closing CTA */}
-    <section className="container" style={{ padding: '24px 24px 16px' }}>
+    <section className="container" style={{ padding: '12px 24px 16px' }}>
       <div
         className="card"
         style={{
           padding: '36px 32px',
+          borderRadius: 28,
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'space-between',
@@ -269,10 +318,10 @@ export const HomePage: React.FC = () => (
           </p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <Link to="/register" className="btn btn-primary">
+          <Link to="/register" className="btn btn-primary" style={{ borderRadius: 999 }}>
             Create Workspace <ArrowRight size={16} />
           </Link>
-          <Link to="/contact" className="btn">
+          <Link to="/contact" className="btn" style={{ borderRadius: 999 }}>
             View Source & Docs
           </Link>
         </div>

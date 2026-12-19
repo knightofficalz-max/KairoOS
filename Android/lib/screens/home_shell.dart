@@ -30,6 +30,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   final OfflineStore _offlineStore = OfflineStore();
+  // 0: Home, 1: Tasks, 2: Notes, 3: AI, 4: Browser (launched from quick bar/menu)
   int _tabIndex = 0;
 
   Map<String, dynamic>? _summary;
@@ -37,8 +38,9 @@ class _HomeShellState extends State<HomeShell> {
   List<dynamic> _tasks = [];
   List<dynamic> _providers = [];
   List<SyncConflict> _conflicts = [];
+  String _fullName = 'Workspace';
   String _focusProfile = 'Personal';
-  String _syncStatus = 'Idle';
+  String _syncStatus = 'Synced';
   String? _sharedBanner;
 
   @override
@@ -53,7 +55,7 @@ class _HomeShellState extends State<HomeShell> {
     if (intentData != null && intentData['text'] != null && mounted) {
       setState(() {
         _sharedBanner = 'Shared to KairoOS: ${intentData['text']}';
-        _tabIndex = 2; // Open Notes for quick save
+        _tabIndex = 2; // Open Notes
       });
     }
   }
@@ -93,23 +95,25 @@ class _HomeShellState extends State<HomeShell> {
       }
       final updatedLocal = await _offlineStore.listNotes();
       if (!mounted) return;
+      final nameVal = (me['full_name'] as String?)?.trim();
       setState(() {
         _summary = analytics['measured'] as Map<String, dynamic>;
         _tasks = tasks;
         _providers = providers;
+        _fullName = (nameVal != null && nameVal.isNotEmpty) ? nameVal : 'Workspace';
         _focusProfile = me['focus_profile'] as String? ?? 'Personal';
         _notes = updatedLocal;
         _syncStatus = _conflicts.isEmpty ? 'Synced' : '${_conflicts.length} conflict(s)';
       });
     } catch (_) {
-      if (mounted) setState(() => _syncStatus = 'Offline (local cache)');
+      if (mounted) setState(() => _syncStatus = 'Offline cache');
     }
   }
 
   Future<void> _syncPendingNotes() async {
     final pending = await _offlineStore.pendingNotes();
     if (pending.isEmpty) {
-      setState(() => _syncStatus = 'Up to date');
+      await _refreshWorkspace();
       return;
     }
     try {
@@ -148,36 +152,148 @@ class _HomeShellState extends State<HomeShell> {
           _conflicts = parsedConflicts;
           _syncStatus = parsedConflicts.isEmpty
               ? 'Synced'
-              : '${parsedConflicts.length} sync conflict(s) detected';
+              : '${parsedConflicts.length} conflict(s)';
         });
       }
       await _refreshWorkspace();
     } catch (_) {
-      if (mounted) setState(() => _syncStatus = 'Offline — queued locally');
+      if (mounted) setState(() => _syncStatus = 'Offline — queued');
     }
+  }
+
+  Future<void> _openFocusSelector() async {
+    final selected = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => _FocusProfileScreen(
+          current: _focusProfile,
+          themeMode: widget.themeMode,
+        ),
+      ),
+    );
+    if (selected != null && selected != _focusProfile) {
+      await widget.api.request('PATCH', '/auth/me', body: {'focus_profile': selected});
+      if (mounted) setState(() => _focusProfile = selected);
+    }
+  }
+
+  void _openQuickCreateSheet() {
+    final isDark = widget.themeMode == ThemeMode.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF181818) : const Color(0xFFFFFFFF),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Quick Action',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+              ),
+              const SizedBox(height: 12),
+              _QuickActionTile(
+                icon: Icons.edit_note,
+                title: 'New Note',
+                subtitle: 'Offline-first Markdown capture',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() => _tabIndex = 2);
+                },
+              ),
+              _QuickActionTile(
+                icon: Icons.add_task,
+                title: 'Add Task',
+                subtitle: 'Create a tracked workspace task',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() => _tabIndex = 1);
+                },
+              ),
+              _QuickActionTile(
+                icon: Icons.auto_awesome,
+                title: 'Ask KairoOS AI',
+                subtitle: 'Dispatch to configured provider',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() => _tabIndex = 3);
+                },
+              ),
+              _QuickActionTile(
+                icon: Icons.public,
+                title: 'Kairo Browser',
+                subtitle: 'Browse & clip untrusted web references',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() => _tabIndex = 4);
+                },
+              ),
+              _QuickActionTile(
+                icon: Icons.tune,
+                title: 'Focus Profile ($_focusProfile)',
+                subtitle: 'Switch active workflow mode',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openFocusSelector();
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logout() async {
+    try {
+      await widget.api.request('POST', '/auth/logout');
+    } catch (_) {}
+    await widget.api.clearTokens();
+    widget.onLoggedOut();
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = widget.themeMode == ThemeMode.dark;
-    final border = isDark ? const Color(0xFF2B2B2B) : const Color(0xFFE5E0DC);
     final logo = isDark ? 'assets/darkthemelogo.png' : 'assets/lightthemelogo.png';
 
     final pages = [
       _HomeDashboardTab(
+        fullName: _fullName,
         summary: _summary,
+        tasks: _tasks,
+        notesCount: _notes.length,
         focusProfile: _focusProfile,
         syncStatus: _syncStatus,
         sharedBanner: _sharedBanner,
-        providersCount: _providers.length,
-        onProfileChanged: (p) async {
-          await widget.api.request('PATCH', '/auth/me', body: {'focus_profile': p});
-          if (mounted) setState(() => _focusProfile = p);
-        },
+        themeMode: widget.themeMode,
+        onThemeToggle: () => widget.onThemeChanged(isDark ? ThemeMode.light : ThemeMode.dark),
         onSyncPressed: _syncPendingNotes,
+        onOpenFocusPicker: _openFocusSelector,
+        onToggleTask: (Map<String, dynamic> t) async {
+          final next = t['status'] == 'done' ? 'todo' : 'done';
+          await widget.api.request('PATCH', '/tasks/${t['id']}', body: {'status': next});
+          await _refreshWorkspace();
+        },
         onJumpTab: (idx) => setState(() => _tabIndex = idx),
+        onLogout: _logout,
       ),
-      _AiTab(api: widget.api, providers: _providers),
+      _TasksTab(api: widget.api, tasks: _tasks, onChanged: _refreshWorkspace),
       _NotesTab(
         notes: _notes,
         conflicts: _conflicts,
@@ -220,122 +336,205 @@ class _HomeShellState extends State<HomeShell> {
           await _syncPendingNotes();
         },
       ),
-      _TasksTab(api: widget.api, tasks: _tasks, onChanged: _refreshWorkspace),
-      _KairoBrowserTab(api: widget.api),
+      _AiTab(api: widget.api, providers: _providers, themeMode: widget.themeMode, logoPath: logo),
+      _KairoBrowserTab(api: widget.api, onBackHome: () => setState(() => _tabIndex = 0)),
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: Row(
+      backgroundColor: _tabIndex == 0 ? const Color(0xFF101010) : null,
+      body: SafeArea(
+        bottom: false,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.025),
+                end: Offset.zero,
+              ).animate(anim),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(_tabIndex),
+            child: pages[_tabIndex],
+          ),
+        ),
+      ),
+      bottomNavigationBar: _FloatingBlackDock(
+        selectedIndex: _tabIndex,
+        onSelect: (idx) => setState(() => _tabIndex = idx),
+        onPlusTap: _openQuickCreateSheet,
+      ),
+    );
+  }
+}
+
+class _FloatingBlackDock extends StatelessWidget {
+  final int selectedIndex;
+  final void Function(int) onSelect;
+  final VoidCallback onPlusTap;
+
+  const _FloatingBlackDock({
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onPlusTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      color: const Color(0xFF101010),
+      padding: EdgeInsets.fromLTRB(12, 0, 12, bottomPad > 0 ? bottomPad : 8),
+      child: SizedBox(
+        height: 76,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          clipBehavior: Clip.none,
           children: [
             Container(
-              width: 30,
-              height: 30,
-              padding: const EdgeInsets.all(3),
+              height: 62,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: border),
+                color: const Color(0xFF181818),
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: const Color(0xFF282828)),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: Image.asset(logo, fit: BoxFit.contain),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _DockItem(
+                    icon: Icons.home_rounded,
+                    label: 'Home',
+                    selected: selectedIndex == 0,
+                    onTap: () => onSelect(0),
+                  ),
+                  _DockItem(
+                    icon: Icons.check_box_outlined,
+                    label: 'Tasks',
+                    selected: selectedIndex == 1,
+                    onTap: () => onSelect(1),
+                  ),
+                  const SizedBox(width: 56),
+                  _DockItem(
+                    icon: Icons.description_outlined,
+                    label: 'Notes',
+                    selected: selectedIndex == 2,
+                    onTap: () => onSelect(2),
+                  ),
+                  _DockItem(
+                    icon: Icons.auto_awesome_outlined,
+                    label: 'AI',
+                    selected: selectedIndex == 3,
+                    onTap: () => onSelect(3),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 10),
-            const Text(
-              'KairoOS',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: -0.4),
-            ),
-            const SizedBox(width: 10),
-            _PillTag(
-              label: _focusProfile.toUpperCase(),
-              color: _kAccent,
+            Positioned(
+              top: 0,
+              child: PressScale(
+                onTap: onPlusTap,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: _kAccent,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _kAccent.withValues(alpha: 0.45),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(Icons.add, color: Colors.white, size: 26),
+                ),
+              ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Toggle theme',
-            icon: Icon(
-              widget.themeMode == ThemeMode.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-              size: 20,
-            ),
-            onPressed: () => widget.onThemeChanged(
-              widget.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Log out',
-            icon: const Icon(Icons.logout, size: 20),
-            onPressed: () async {
-              try {
-                await widget.api.request('POST', '/auth/logout');
-              } catch (_) {}
-              await widget.api.clearTokens();
-              widget.onLoggedOut();
-            },
-          ),
-          const SizedBox(width: 4),
-        ],
       ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, anim) => FadeTransition(
-          opacity: anim,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.025),
-              end: Offset.zero,
-            ).animate(anim),
-            child: child,
-          ),
-        ),
-        child: KeyedSubtree(
-          key: ValueKey(_tabIndex),
-          child: pages[_tabIndex],
+    );
+  }
+}
+
+class _DockItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DockItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? Colors.white : const Color(0xFF888888);
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
-      bottomNavigationBar: Container(
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _QuickActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      leading: Container(
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: border, width: 1)),
+          color: _kAccent.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: NavigationBar(
-          selectedIndex: _tabIndex,
-          onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome),
-              label: 'AI',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.description_outlined),
-              selectedIcon: Icon(Icons.description),
-              label: 'Notes',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.check_circle_outline),
-              selectedIcon: Icon(Icons.check_circle),
-              label: 'Tasks',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.public_outlined),
-              selectedIcon: Icon(Icons.public),
-              label: 'Browser',
-            ),
-          ],
-        ),
+        child: Icon(icon, color: _kAccent, size: 20),
       ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      trailing: const Icon(Icons.chevron_right, size: 18),
+      onTap: onTap,
     );
   }
 }
@@ -353,7 +552,7 @@ class _PillTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(99),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -421,221 +620,779 @@ class _EmptyState extends StatelessWidget {
   }
 }
 
-/* ---------- Tab 0: Home Dashboard ---------- */
+/* ---------- Tab 0: Reference-Faithful Stacked Card Home Dashboard ---------- */
 
 class _HomeDashboardTab extends StatelessWidget {
+  final String fullName;
   final Map<String, dynamic>? summary;
+  final List<dynamic> tasks;
+  final int notesCount;
   final String focusProfile;
   final String syncStatus;
   final String? sharedBanner;
-  final int providersCount;
-  final Future<void> Function(String) onProfileChanged;
+  final ThemeMode themeMode;
+  final VoidCallback onThemeToggle;
   final VoidCallback onSyncPressed;
+  final VoidCallback onOpenFocusPicker;
+  final Future<void> Function(Map<String, dynamic> task) onToggleTask;
   final void Function(int) onJumpTab;
+  final VoidCallback onLogout;
 
   const _HomeDashboardTab({
+    required this.fullName,
     required this.summary,
+    required this.tasks,
+    required this.notesCount,
     required this.focusProfile,
     required this.syncStatus,
     required this.sharedBanner,
-    required this.providersCount,
-    required this.onProfileChanged,
+    required this.themeMode,
+    required this.onThemeToggle,
     required this.onSyncPressed,
+    required this.onOpenFocusPicker,
+    required this.onToggleTask,
     required this.onJumpTab,
+    required this.onLogout,
   });
+
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  String _formatDate(DateTime dt) => '${_months[dt.month - 1]} ${dt.day}, ${dt.year}';
 
   @override
   Widget build(BuildContext context) {
-    const profiles = [
-      'Study',
-      'Development',
-      'Company Work',
-      'Research',
-      'Content Creation',
-      'Personal',
-    ];
-    final isOffline = syncStatus.toLowerCase().contains('offline');
-    final hasConflict = syncStatus.toLowerCase().contains('conflict');
-    final statusColor = hasConflict ? _kWarn : (isOffline ? _kWarn : _kOk);
-    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62);
+    final now = DateTime.now();
+    final tasksCompleted = (summary?['tasks_completed'] as num?)?.toInt() ?? 0;
+    final tasksTotal = (summary?['tasks_total'] as num?)?.toInt() ?? 0;
+    final tasksPending = (tasksTotal - tasksCompleted).clamp(0, 99999);
+    final docsCount = (summary?['documents_count'] as num?)?.toInt() ?? 0;
+    final agentRuns = (summary?['agent_executions'] as num?)?.toInt() ?? 0;
 
-    return RefreshIndicator(
-      color: _kAccent,
-      onRefresh: () async => onSyncPressed(),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (sharedBanner != null) ...[
-            Card(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
-                  border: Border(left: BorderSide(color: _kAccent, width: 3)),
+    final isDark = themeMode == ThemeMode.dark;
+    final cardSurface = isDark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+    final stripSurface = isDark ? const Color(0xFF262626) : const Color(0xFFD9D9D9);
+    final cardText = isDark ? const Color(0xFFFFFCFA) : const Color(0xFF101010);
+    final cardMuted = isDark ? const Color(0xFF9A9A9A) : const Color(0xFF6B6B6B);
+
+    final pendingTasks = tasks.where((t) => (t as Map<String, dynamic>)['status'] != 'done').toList();
+    final spotlightTask = pendingTasks.isNotEmpty
+        ? pendingTasks.first as Map<String, dynamic>
+        : (tasks.isNotEmpty ? tasks.first as Map<String, dynamic> : null);
+
+    // Compute current Mon..Sun week dates
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    final weekDays = List.generate(7, (i) => monday.add(Duration(days: i)));
+    const weekLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+    final initials = fullName
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
+
+    return Container(
+      color: const Color(0xFF101010),
+      child: RefreshIndicator(
+        color: _kAccent,
+        onRefresh: () async => onSyncPressed(),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+          children: [
+            if (sharedBanner != null) ...[
+              Container(
+                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: cardSurface,
+                  borderRadius: BorderRadius.circular(22),
+                  border: const Border(left: BorderSide(color: _kAccent, width: 4)),
                 ),
-                child: Text(sharedBanner!, style: const TextStyle(fontSize: 13)),
+                child: Text(sharedBanner!, style: TextStyle(fontSize: 13, color: cardText)),
+              ),
+            ],
+
+            // 1. Welcome Header Card (Ref 3 Screen 1 Top Card)
+            StaggeredReveal(
+              index: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+                decoration: BoxDecoration(
+                  color: cardSurface,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome',
+                            style: TextStyle(fontSize: 13, color: cardMuted, fontWeight: FontWeight.w500),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: -1.0,
+                              color: cardText.withValues(alpha: 0.72),
+                              height: 1.08,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              GestureDetector(
+                                onTap: onOpenFocusPicker,
+                                child: _PillTag(label: focusProfile.toUpperCase(), color: _kAccent),
+                              ),
+                              GestureDetector(
+                                onTap: onSyncPressed,
+                                child: _PillTag(
+                                  label: syncStatus.toUpperCase(),
+                                  color: syncStatus.toLowerCase().contains('offline') ? _kWarn : _kOk,
+                                  dot: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: _kAccent,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            initials.isEmpty ? 'K' : initials,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                              tooltip: 'Toggle theme',
+                              icon: Icon(
+                                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                                size: 17,
+                                color: cardMuted,
+                              ),
+                              onPressed: onThemeToggle,
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                              tooltip: 'Log out',
+                              icon: Icon(Icons.logout, size: 17, color: cardMuted),
+                              onPressed: onLogout,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-          ],
-          // Editorial Hero Card
-          StaggeredReveal(
-            index: 0,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
+            const SizedBox(height: 8),
+
+            // 2. My Tasks Summary Card (Ref 3 Screen 1 Card 2)
+            StaggeredReveal(
+              index: 1,
+              child: PressScale(
+                onTap: () => onJumpTab(1),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                  decoration: BoxDecoration(
+                    color: cardSurface,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'My Tasks',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.6,
+                              color: cardText,
+                            ),
+                          ),
+                          Icon(Icons.chevron_right, size: 22, color: cardText),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _formatDate(now),
+                        style: TextStyle(fontSize: 12, color: cardMuted),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 16,
+                                      height: 16,
+                                      decoration: BoxDecoration(
+                                        color: _kAccent,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Icon(Icons.check, size: 12, color: Colors.white),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${tasksCompleted.toString().padLeft(2, '0')} Completed',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: cardText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Icon(Icons.schedule, size: 16, color: cardMuted),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${tasksPending.toString().padLeft(2, '0')} Pending',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: cardMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              CountUpNumber(
+                                value: tasksTotal,
+                                style: TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: -1.6,
+                                  height: 0.95,
+                                  color: cardText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Total Tasks',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: cardText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // 3. Soft Cool-Grey Active Task Strip (Ref 3 Screen 1 Card 3)
+            StaggeredReveal(
+              index: 2,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+                decoration: BoxDecoration(
+                  color: stripSurface,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: spotlightTask == null
+                    ? InkWell(
+                        onTap: () => onJumpTab(1),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'No active tasks yet',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: cardText,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Tap to create your first synced task',
+                                    style: TextStyle(fontSize: 11.5, color: cardMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF101010),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.add, color: Colors.white, size: 18),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  spotlightTask['title'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: cardText,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Priority: ${spotlightTask['priority']} · ${spotlightTask['status']}',
+                                  style: TextStyle(fontSize: 11.5, color: cardMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          PressScale(
+                            onTap: () => onToggleTask(spotlightTask),
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: spotlightTask['status'] == 'done'
+                                    ? _kAccent
+                                    : const Color(0xFF101010),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.check, color: Colors.white, size: 18),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // 4. Vivid Signal Orange Month Strip Card (Ref 3 Screen 1 Card 4)
+            StaggeredReveal(
+              index: 3,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                decoration: BoxDecoration(
+                  color: _kAccent,
+                  borderRadius: BorderRadius.circular(28),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _PillTag(label: syncStatus.toUpperCase(), color: statusColor, dot: true),
-                        IconButton(
-                          tooltip: 'Sync now',
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.sync, size: 20),
-                          onPressed: onSyncPressed,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Work. Research.\nCreate. Think.',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.9,
-                        height: 1.06,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      providersCount > 0
-                          ? '$providersCount AI provider(s) saved in encrypted backend vault.'
-                          : 'Configure an AI provider in the Web vault to unlock live completions.',
-                      style: TextStyle(fontSize: 13, color: muted),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () => onJumpTab(1),
-                            icon: const Icon(Icons.auto_awesome, size: 17),
-                            label: const Text('Ask AI'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => onJumpTab(2),
-                            icon: const Icon(Icons.edit_note, size: 19),
-                            label: const Text('Quick Note'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          // 2x2 Measured Metrics Grid
-          StaggeredReveal(
-            index: 1,
-            child: GridView.count(
-              crossAxisCount: 2,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.42,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                _MetricCard(
-                  label: 'NOTES',
-                  countValue: (summary?['notes_count'] as num?)?.toInt() ?? 0,
-                  icon: Icons.description_outlined,
-                  onTap: () => onJumpTab(2),
-                ),
-                _MetricCard(
-                  label: 'TASKS DONE',
-                  countValue: (summary?['tasks_completed'] as num?)?.toInt() ?? 0,
-                  suffix: '/${summary?['tasks_total'] ?? 0}',
-                  icon: Icons.task_alt_outlined,
-                  onTap: () => onJumpTab(3),
-                ),
-                _MetricCard(
-                  label: 'DOCUMENTS',
-                  countValue: (summary?['documents_count'] as num?)?.toInt() ?? 0,
-                  icon: Icons.menu_book_outlined,
-                  onTap: () {},
-                ),
-                _MetricCard(
-                  label: 'AGENT RUNS',
-                  countValue: (summary?['agent_executions'] as num?)?.toInt() ?? 0,
-                  icon: Icons.smart_toy_outlined,
-                  onTap: () {},
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          // Focus Profile Selector
-          StaggeredReveal(
-            index: 2,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'FOCUS PROFILE',
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.4,
-                        color: _kAccent,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Tailor your workspace context',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: profiles
-                          .map(
-                            (p) => ChoiceChip(
-                              label: Text(p),
-                              selected: focusProfile == p,
-                              selectedColor: _kAccent.withValues(alpha: 0.16),
-                              side: BorderSide(
-                                color: focusProfile == p
-                                    ? _kAccent
-                                    : Theme.of(context).dividerTheme.color ?? Colors.grey,
+                        Row(
+                          children: [
+                            Text(
+                              _months[now.month - 1],
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: -0.9,
+                                color: Color(0xFFFFFCFA),
                               ),
-                              onSelected: (_) => onProfileChanged(p),
                             ),
-                          )
-                          .toList(),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_drop_down, color: Color(0xFFFFFCFA)),
+                          ],
+                        ),
+                        Text(
+                          '${now.year}',
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 12,
+                            color: Colors.white.withValues(alpha: 0.78),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(7, (i) {
+                        final day = weekDays[i];
+                        final isToday = day.day == now.day && day.month == now.month;
+                        return Column(
+                          children: [
+                            Text(
+                              weekLetters[i],
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                                color: Colors.white.withValues(alpha: isToday ? 1.0 : 0.75),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isToday ? const Color(0xFFEBE8E4) : Colors.transparent,
+                                border: Border.all(
+                                  color: isToday
+                                      ? const Color(0xFFEBE8E4)
+                                      : Colors.white.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '${day.day}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                                  color: isToday
+                                      ? const Color(0xFF101010)
+                                      : Colors.white.withValues(alpha: 0.9),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
                     ),
                   ],
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+
+            // 5. Projects, Notes & Browser Summary Card (Ref 3 Screen 1 Card 5)
+            StaggeredReveal(
+              index: 4,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+                decoration: BoxDecoration(
+                  color: cardSurface,
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Column(
+                  children: [
+                    InkWell(
+                      onTap: () => onJumpTab(2),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Notes & Knowledge',
+                                style: TextStyle(
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.6,
+                                  color: cardText,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '$notesCount notes · $docsCount docs · $agentRuns agent runs',
+                                style: TextStyle(fontSize: 12, color: cardMuted),
+                              ),
+                            ],
+                          ),
+                          Icon(Icons.chevron_right, size: 22, color: cardText),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Divider(color: cardMuted.withValues(alpha: 0.2), height: 1),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () => onJumpTab(4),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: _kAccent.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.public, size: 18, color: _kAccent),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Kairo Browser & Clip',
+                                  style: TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: cardText,
+                                  ),
+                                ),
+                                Text(
+                                  'WebView with untrusted capture isolation',
+                                  style: TextStyle(fontSize: 11.5, color: cardMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right, size: 20, color: cardMuted),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/* ---------- Reference Image 3 Screen 2: Focus Profile Selector ---------- */
+
+class _FocusProfileScreen extends StatefulWidget {
+  final String current;
+  final ThemeMode themeMode;
+
+  const _FocusProfileScreen({required this.current, required this.themeMode});
+
+  @override
+  State<_FocusProfileScreen> createState() => _FocusProfileScreenState();
+}
+
+class _FocusProfileScreenState extends State<_FocusProfileScreen> {
+  late String _selected;
+
+  static const _options = [
+    ('Personal', 'Everyday workflows & personal notes'),
+    ('Development', 'Code, architecture & task execution'),
+    ('Study', 'Lectures, transcripts & flashcards'),
+    ('Research', 'Evidence-first citations & papers'),
+    ('Company Work', 'Team projects & structured goals'),
+    ('Content Creation', 'Drafts, ideas & editorial synthesis'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.current;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = widget.themeMode == ThemeMode.dark;
+    final bg = isDark ? const Color(0xFF101010) : const Color(0xFFF3F2F0);
+    final textPrimary = isDark ? const Color(0xFFFFFCFA) : const Color(0xFF101010);
+    final textMuted = isDark ? const Color(0xFF9A9A9A) : const Color(0xFF6B6560);
+    final ctaBg = isDark ? const Color(0xFFFFFCFA) : const Color(0xFF101010);
+    final ctaFg = isDark ? const Color(0xFF101010) : const Color(0xFFFFFCFA);
+
+    return Scaffold(
+      backgroundColor: bg,
+      body: Stack(
+        children: [
+          // Bottom upward #FE3605 aura matching Ref 3 Screen 2
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 280,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      _kAccent.withValues(alpha: isDark ? 0.55 : 0.84),
+                      _kAccent.withValues(alpha: isDark ? 0.18 : 0.28),
+                      bg.withValues(alpha: 0),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 10),
-          StaggeredReveal(
-            index: 3,
-            child: Text(
-              'All metrics reflect recorded database rows only — zero simulated stats.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.jetBrainsMono(fontSize: 10, color: muted),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: IconButton(
+                      icon: Icon(Icons.arrow_back, color: textPrimary),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  StaggeredReveal(
+                    index: 0,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'How do you\nplan to use\nKairoOS?',
+                          style: TextStyle(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -1.4,
+                            height: 1.04,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Choose your active workspace mode',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: _options.length,
+                      separatorBuilder: (_, __) => Divider(
+                        color: textPrimary.withValues(alpha: 0.28),
+                        height: 1,
+                      ),
+                      itemBuilder: (_, idx) {
+                        final item = _options[idx];
+                        final checked = _selected == item.$1;
+                        return InkWell(
+                          onTap: () => setState(() => _selected = item.$1),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.$1,
+                                        style: TextStyle(
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w500,
+                                          letterSpacing: -0.7,
+                                          color: textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.$2,
+                                        style: TextStyle(fontSize: 12, color: textMuted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: checked ? _kAccent : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: checked ? _kAccent : textPrimary.withValues(alpha: 0.55),
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                  child: checked
+                                      ? const Icon(Icons.check, size: 16, color: Colors.white)
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  PressScale(
+                    onTap: () => Navigator.pop(context, _selected),
+                    child: Container(
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: ctaBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Continue',
+                        style: TextStyle(
+                          color: ctaFg,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -644,72 +1401,20 @@ class _HomeDashboardTab extends StatelessWidget {
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  final String label;
-  final int countValue;
-  final String suffix;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _MetricCard({
-    required this.label,
-    required this.countValue,
-    this.suffix = '',
-    required this.icon,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.58);
-    return PressScale(
-      onTap: onTap,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    label,
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.0,
-                      color: muted,
-                    ),
-                  ),
-                  Icon(icon, size: 17, color: _kAccent),
-                ],
-              ),
-              CountUpNumber(
-                value: countValue,
-                suffix: suffix,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.8,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/* ---------- Tab 1: AI Command Center ---------- */
+/* ---------- Tab 3: Reference Image 3 Screen 3 AI Orb & Chat ---------- */
 
 class _AiTab extends StatefulWidget {
   final KairoApiClient api;
   final List<dynamic> providers;
+  final ThemeMode themeMode;
+  final String logoPath;
 
-  const _AiTab({required this.api, required this.providers});
+  const _AiTab({
+    required this.api,
+    required this.providers,
+    required this.themeMode,
+    required this.logoPath,
+  });
 
   @override
   State<_AiTab> createState() => _AiTabState();
@@ -761,204 +1466,213 @@ class _AiTabState extends State<_AiTab> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = widget.themeMode == ThemeMode.dark;
+    final bg = isDark ? const Color(0xFF101010) : const Color(0xFFF2F1EF);
+    final surface = isDark ? const Color(0xFF1A1A1A) : const Color(0xFFFFFFFF);
+    final muted = isDark ? const Color(0xFF9A9A9A) : const Color(0xFF6B6560);
     final hasProviders = widget.providers.isNotEmpty;
-    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-          child: Row(
-            children: [
-              _PillTag(
-                label: hasProviders
-                    ? '${widget.providers.length} PROVIDER(S) READY'
-                    : 'NO PROVIDER CONFIGURED',
-                color: hasProviders ? _kOk : _kWarn,
-                dot: true,
-              ),
-              const Spacer(),
-              if (_messages.isNotEmpty)
-                TextButton.icon(
-                  onPressed: () => setState(() {
-                    _messages.clear();
-                    _convId = null;
-                    _error = null;
-                  }),
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('New Chat', style: TextStyle(fontSize: 12)),
-                ),
-            ],
-          ),
-        ),
-        if (_error != null)
+    return Container(
+      color: bg,
+      child: Column(
+        children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: Color(0xFFEF4444), size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12))),
-                  ],
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: Image.asset(widget.logoPath, fit: BoxFit.contain),
+                ),
+                const Spacer(),
+                _PillTag(
+                  label: hasProviders
+                      ? '${widget.providers.length} PROVIDER(S) READY'
+                      : 'NO PROVIDER CONFIGURED',
+                  color: hasProviders ? _kOk : _kWarn,
+                  dot: true,
+                ),
+              ],
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline, color: Color(0xFFEF4444), size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(_error!, style: const TextStyle(fontSize: 12))),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        Expanded(
-          child: _messages.isEmpty
-              ? ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    const _EmptyState(
-                      icon: Icons.auto_awesome,
-                      title: 'AI Command Center',
-                      subtitle:
-                          'Requests go strictly to your configured provider — zero silent fallback.',
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'QUICK PROMPTS',
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.4,
-                        color: muted,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    for (final prompt in const [
-                      'Summarize my priorities for today',
-                      'Break down a product launch into milestones',
-                      'Draft a structured research outline',
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Card(
-                          child: ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.north_east, size: 16, color: _kAccent),
-                            title: Text(prompt, style: const TextStyle(fontSize: 13)),
-                            onTap: () => _send(prompt),
-                          ),
+          Expanded(
+            child: _messages.isEmpty
+                ? Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Spacer(),
+                      DiffusedAuraOrb(size: 164, thinking: _sending),
+                      const SizedBox(height: 20),
+                      if (_sending)
+                        ThinkingDots(color: _kAccent)
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            for (final prompt in const [
+                              'Summarize my priorities',
+                              'Plan today milestones',
+                              'Draft research outline',
+                            ])
+                              ActionChip(
+                                label: Text(prompt, style: const TextStyle(fontSize: 12)),
+                                onPressed: () => _send(prompt),
+                              ),
+                          ],
                         ),
-                      ),
-                  ],
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _messages.length + (_sending ? 1 : 0),
-                  itemBuilder: (_, idx) {
-                    if (_sending && idx == _messages.length) {
-                      return Align(
-                        alignment: Alignment.centerLeft,
-                        child: Card(
-                          child: Padding(
+                      const Spacer(),
+                    ],
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _messages.length + (_sending ? 1 : 0),
+                    itemBuilder: (_, idx) {
+                      if (_sending && idx == _messages.length) {
+                        return Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ThinkingDots(color: _kAccent),
-                                const SizedBox(width: 10),
-                                Text(
-                                  'Thinking',
-                                  style: GoogleFonts.jetBrainsMono(fontSize: 11, color: muted),
-                                ),
-                              ],
+                            decoration: BoxDecoration(
+                              color: surface,
+                              borderRadius: BorderRadius.circular(20),
                             ),
+                            child: ThinkingDots(color: _kAccent),
+                          ),
+                        );
+                      }
+                      final m = _messages[idx];
+                      final isUser = m['role'] == 'user';
+                      return Align(
+                        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.sizeOf(context).width * 0.82,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isUser ? const Color(0xFF101010) : surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: isUser && isDark
+                                ? Border.all(color: const Color(0xFF2D2D2D))
+                                : null,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isUser ? 'YOU' : 'KAIROOS AI',
+                                style: GoogleFonts.jetBrainsMono(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.0,
+                                  color: isUser ? _kAccent : muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              SelectableText(
+                                m['content'] ?? '',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  height: 1.45,
+                                  color: isUser ? Colors.white : null,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       );
-                    }
-                    final m = _messages[idx];
-                    final isUser = m['role'] == 'user';
-                    return Align(
-                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        constraints: BoxConstraints(
-                          maxWidth: MediaQuery.of(context).size.width * 0.84,
-                        ),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(13),
-                        decoration: BoxDecoration(
-                          color: isUser
-                              ? _kAccent.withValues(alpha: 0.16)
-                              : Theme.of(context).colorScheme.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isUser
-                                ? _kAccent.withValues(alpha: 0.45)
-                                : (Theme.of(context).dividerTheme.color ?? Colors.grey),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isUser ? 'YOU' : 'KAIROOS AI',
-                              style: GoogleFonts.jetBrainsMono(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1.0,
-                                color: isUser ? _kAccent : muted,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            SelectableText(
-                              m['content'] ?? '',
-                              style: const TextStyle(fontSize: 14, height: 1.45),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    },
+                  ),
+          ),
+          // Minimalist Reference Screen 3 Bottom Action Bar (Orange circle + input + X circle)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
             child: Row(
               children: [
+                PressScale(
+                  onTap: _sending ? null : _send,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: _kAccent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: _sending
+                        ? const Padding(
+                            padding: EdgeInsets.all(14),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.arrow_upward, color: Colors.white, size: 22),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
                     controller: _ctrl,
-                    minLines: 1,
-                    maxLines: 3,
-                    textInputAction: TextInputAction.send,
+                    textAlign: TextAlign.center,
                     onSubmitted: (_) => _send(),
-                    decoration: const InputDecoration(
-                      hintText: 'Ask KairoOS AI...',
+                    decoration: InputDecoration(
+                      hintText: 'Ask KairoOS',
+                      filled: true,
+                      fillColor: Colors.transparent,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(999),
+                        borderSide: BorderSide(color: muted.withValues(alpha: 0.3)),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 48,
-                  width: 48,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      padding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                const SizedBox(width: 10),
+                PressScale(
+                  onTap: () => setState(() {
+                    _messages.clear();
+                    _convId = null;
+                    _error = null;
+                    _ctrl.clear();
+                  }),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF242424) : const Color(0xFFE4E4E4),
+                      shape: BoxShape.circle,
                     ),
-                    onPressed: _sending ? null : _send,
-                    child: _sending
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.arrow_upward, size: 20),
+                    child: Icon(
+                      Icons.close,
+                      color: isDark ? Colors.white : const Color(0xFF101010),
+                      size: 20,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1037,13 +1751,28 @@ class _NotesTabState extends State<_NotesTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        StaggeredReveal(
+          index: 0,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Notes',
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, letterSpacing: -1.1),
+              ),
+              TextButton.icon(
+                onPressed: widget.onSync,
+                icon: const Icon(Icons.sync, size: 16),
+                label: const Text('Sync'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         if (widget.sharedBanner != null) ...[
           Card(
-            child: Container(
+            child: Padding(
               padding: const EdgeInsets.all(12),
-              decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: _kAccent, width: 3)),
-              ),
               child: Text(widget.sharedBanner!, style: const TextStyle(fontSize: 13)),
             ),
           ),
@@ -1053,11 +1782,8 @@ class _NotesTabState extends State<_NotesTab> {
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Card(
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(
-                  border: Border(left: BorderSide(color: _kWarn, width: 3)),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1102,75 +1828,54 @@ class _NotesTabState extends State<_NotesTab> {
               ),
             ),
           ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _PillTag(
-                      label: _editing == null ? 'NEW NOTE' : 'EDITING REV ${_editing!.baseRevision}',
-                      color: _kAccent,
-                    ),
-                    if (_editing != null)
-                      TextButton(
-                        onPressed: () {
-                          setState(() => _editing = null);
-                          _titleCtrl.clear();
-                          _bodyCtrl.clear();
-                        },
-                        child: const Text('Cancel'),
+        StaggeredReveal(
+          index: 1,
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _PillTag(
+                        label: _editing == null ? 'NEW NOTE' : 'EDITING REV ${_editing!.baseRevision}',
+                        color: _kAccent,
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Note title'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _bodyCtrl,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Markdown content',
-                    alignLabelWithHint: true,
+                      if (_editing != null)
+                        TextButton(
+                          onPressed: () {
+                            setState(() => _editing = null);
+                            _titleCtrl.clear();
+                            _bodyCtrl.clear();
+                          },
+                          child: const Text('Cancel'),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _saveLocalNote,
-                  icon: const Icon(Icons.save_outlined, size: 18),
-                  label: Text(_editing == null ? 'Save & Sync Note' : 'Update & Sync Note'),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _titleCtrl,
+                    decoration: const InputDecoration(hintText: 'Note title'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _bodyCtrl,
+                    maxLines: 4,
+                    decoration: const InputDecoration(hintText: 'Write Markdown...'),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _saveLocalNote,
+                    child: Text(_editing == null ? 'Save & Sync Note' : 'Update & Sync Note'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'OFFLINE-FIRST NOTES (${widget.notes.length})',
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.4,
-                color: muted,
-              ),
-            ),
-            TextButton.icon(
-              onPressed: widget.onSync,
-              icon: const Icon(Icons.sync, size: 16),
-              label: const Text('Sync', style: TextStyle(fontSize: 12)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 14),
         if (widget.notes.isEmpty)
           const _EmptyState(
             icon: Icons.description_outlined,
@@ -1183,7 +1888,7 @@ class _NotesTabState extends State<_NotesTab> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Card(
                 child: ListTile(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   onTap: () => _selectForEdit(n),
                   title: Text(
                     n.title,
@@ -1210,7 +1915,7 @@ class _NotesTabState extends State<_NotesTab> {
   }
 }
 
-/* ---------- Tab 3: Tasks ---------- */
+/* ---------- Tab 1: Tasks ---------- */
 
 class _TasksTab extends StatefulWidget {
   final KairoApiClient api;
@@ -1264,53 +1969,63 @@ class _TasksTabState extends State<_TasksTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        StaggeredReveal(
+        const StaggeredReveal(
           index: 0,
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'TASK PROGRESS',
-                        style: GoogleFonts.jetBrainsMono(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1.4,
-                          color: _kAccent,
-                        ),
-                      ),
-                      Text(
-                        '$done / $total DONE',
-                        style: GoogleFonts.jetBrainsMono(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0, end: ratio),
-                      duration: const Duration(milliseconds: 520),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, value, __) => LinearProgressIndicator(
-                        value: value,
-                        minHeight: 6,
-                        backgroundColor: Theme.of(context).dividerTheme.color,
-                        valueColor: const AlwaysStoppedAnimation<Color>(_kAccent),
+          child: Text(
+            'My Tasks',
+            style: TextStyle(fontSize: 32, fontWeight: FontWeight.w600, letterSpacing: -1.1),
+          ),
+        ),
+        const SizedBox(height: 10),
+        StaggeredReveal(
+          index: 1,
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: _kAccent,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'PROGRESS',
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.4,
+                        color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
+                    Text(
+                      '$done / $total DONE',
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: ratio),
+                    duration: const Duration(milliseconds: 520),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, value, __) => LinearProgressIndicator(
+                      value: value,
+                      minHeight: 7,
+                      backgroundColor: Colors.white.withValues(alpha: 0.28),
+                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1321,10 +2036,7 @@ class _TasksTabState extends State<_TasksTab> {
               child: TextField(
                 controller: _ctrl,
                 onSubmitted: (_) => _addTask(),
-                decoration: const InputDecoration(
-                  hintText: 'Add a task...',
-                  prefixIcon: Icon(Icons.add_task_outlined, size: 20),
-                ),
+                decoration: const InputDecoration(hintText: 'Add a new task...'),
               ),
             ),
             const SizedBox(width: 8),
@@ -1355,7 +2067,7 @@ class _TasksTabState extends State<_TasksTab> {
                 child: Card(
                   child: CheckboxListTile(
                     activeColor: _kAccent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     value: isDone,
                     title: Text(
                       t['title'] as String,
@@ -1396,8 +2108,9 @@ class _TasksTabState extends State<_TasksTab> {
 
 class _KairoBrowserTab extends StatefulWidget {
   final KairoApiClient api;
+  final VoidCallback onBackHome;
 
-  const _KairoBrowserTab({required this.api});
+  const _KairoBrowserTab({required this.api, required this.onBackHome});
 
   @override
   State<_KairoBrowserTab> createState() => _KairoBrowserTabState();
@@ -1472,35 +2185,57 @@ class _KairoBrowserTabState extends State<_KairoBrowserTab> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Card(
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 children: [
                   Row(
                     children: [
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'Back to Home',
+                        icon: const Icon(Icons.arrow_back, size: 18),
+                        onPressed: widget.onBackHome,
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _urlCtrl,
                           style: GoogleFonts.jetBrainsMono(fontSize: 12),
                           decoration: const InputDecoration(
                             isDense: true,
-                            contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                            prefixIcon: Icon(Icons.lock_outline, size: 16),
+                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             hintText: 'https://...',
                           ),
                           onSubmitted: _navigate,
                         ),
                       ),
                       const SizedBox(width: 6),
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      PressScale(
+                        onTap: _clipCurrentPage,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: _kAccent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.bookmark_add_outlined, size: 16, color: Colors.white),
+                              SizedBox(width: 4),
+                              Text(
+                                'Clip',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        onPressed: _clipCurrentPage,
-                        icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                        label: const Text('Clip', style: TextStyle(fontSize: 12)),
                       ),
                     ],
                   ),
@@ -1509,8 +2244,8 @@ class _KairoBrowserTabState extends State<_KairoBrowserTab> {
                     children: [
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Back',
-                        icon: const Icon(Icons.arrow_back, size: 18),
+                        tooltip: 'Web Back',
+                        icon: const Icon(Icons.chevron_left, size: 20),
                         onPressed: () async {
                           if (await _webController.canGoBack()) {
                             await _webController.goBack();
@@ -1519,8 +2254,8 @@ class _KairoBrowserTabState extends State<_KairoBrowserTab> {
                       ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Forward',
-                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        tooltip: 'Web Forward',
+                        icon: const Icon(Icons.chevron_right, size: 20),
                         onPressed: () async {
                           if (await _webController.canGoForward()) {
                             await _webController.goForward();
@@ -1535,15 +2270,12 @@ class _KairoBrowserTabState extends State<_KairoBrowserTab> {
                       ),
                       const Spacer(),
                       InkWell(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(99),
                         onTap: () => setState(() => _privateMode = !_privateMode),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                          child: _PillTag(
-                            label: _privateMode ? 'PRIVATE ON' : 'PRIVATE OFF',
-                            color: _privateMode ? _kWarn : const Color(0xFF777777),
-                            dot: _privateMode,
-                          ),
+                        child: _PillTag(
+                          label: _privateMode ? 'PRIVATE ON' : 'PRIVATE OFF',
+                          color: _privateMode ? _kWarn : const Color(0xFF777777),
+                          dot: _privateMode,
                         ),
                       ),
                     ],
