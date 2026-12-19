@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { SplashOverlay } from './components/SplashOverlay';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import {
@@ -48,6 +49,7 @@ const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 export const App: React.FC = () => (
   <ThemeProvider>
     <AuthProvider>
+      <SplashOverlay />
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />

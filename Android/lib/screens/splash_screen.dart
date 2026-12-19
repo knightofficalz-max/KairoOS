@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/kairo_motion.dart';
 
 class SplashScreen extends StatefulWidget {
   final ThemeMode themeMode;
@@ -11,39 +12,62 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _fade;
-  late final Animation<double> _scale;
+    with TickerProviderStateMixin {
+  late final AnimationController _intro;
+  late final AnimationController _orbit;
+  late final Animation<double> _logoFade;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _textFade;
+  late final Animation<Offset> _textSlide;
   late final Animation<double> _bar;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(
+    _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 1400),
     );
-    _fade = CurvedAnimation(
-      parent: _ctrl,
-      curve: const Interval(0.0, 0.65, curve: Curves.easeOutCubic),
+    _orbit = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2800),
+    )..repeat();
+
+    _logoFade = CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOutCubic),
     );
-    _scale = Tween<double>(begin: 0.88, end: 1.0).animate(
+    _logoScale = Tween<double>(begin: 0.78, end: 1.0).animate(
       CurvedAnimation(
-        parent: _ctrl,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
+        parent: _intro,
+        curve: const Interval(0.0, 0.55, curve: Curves.easeOutBack),
+      ),
+    );
+    _textFade = CurvedAnimation(
+      parent: _intro,
+      curve: const Interval(0.28, 0.75, curve: Curves.easeOutCubic),
+    );
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 16),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _intro,
+        curve: const Interval(0.28, 0.78, curve: Curves.easeOutCubic),
       ),
     );
     _bar = CurvedAnimation(
-      parent: _ctrl,
-      curve: const Interval(0.25, 1.0, curve: Curves.easeInOutCubic),
+      parent: _intro,
+      curve: const Interval(0.22, 1.0, curve: Curves.easeInOutCubic),
     );
-    _ctrl.forward();
+
+    _intro.forward();
   }
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _intro.dispose();
+    _orbit.dispose();
     super.dispose();
   }
 
@@ -60,74 +84,158 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: bg,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Center(
-              child: FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _scale,
+      body: Stack(
+        children: [
+          // Subtle ambient editorial radial glow
+          Positioned(
+            top: -110,
+            right: -90,
+            child: IgnorePointer(
+              child: Container(
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withValues(alpha: isDark ? 0.16 : 0.10),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -120,
+            left: -100,
+            child: IgnorePointer(
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withValues(alpha: isDark ? 0.09 : 0.05),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Stack(
+              children: [
+                Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 96,
-                          height: 96,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: surface,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: border, width: 1.2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-                                blurRadius: 36,
-                                spreadRadius: 2,
+                        FadeTransition(
+                          opacity: _logoFade,
+                          child: ScaleTransition(
+                            scale: _logoScale,
+                            child: SizedBox(
+                              width: 132,
+                              height: 132,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  AnimatedBuilder(
+                                    animation: _orbit,
+                                    builder: (_, __) => CustomPaint(
+                                      size: const Size(132, 132),
+                                      painter: OrbitRingPainter(
+                                        progress: _orbit.value,
+                                        accent: accent,
+                                        track: border.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 92,
+                                    height: 92,
+                                    padding: const EdgeInsets.all(14),
+                                    decoration: BoxDecoration(
+                                      color: surface,
+                                      borderRadius: BorderRadius.circular(24),
+                                      border: Border.all(color: border, width: 1.2),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
+                                          blurRadius: 34,
+                                          spreadRadius: 1,
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Image.asset(logo, fit: BoxFit.contain),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        AnimatedBuilder(
+                          animation: _intro,
+                          builder: (_, child) => Opacity(
+                            opacity: _textFade.value,
+                            child: Transform.translate(
+                              offset: _textSlide.value,
+                              child: child,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const PulseDot(color: accent, size: 6),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'OPERATING ENVIRONMENT',
+                                    style: GoogleFonts.jetBrainsMono(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 2.2,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'KairoOS',
+                                style: TextStyle(
+                                  fontSize: 40,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -1.4,
+                                  color: textPrimary,
+                                  height: 1.04,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                'One Environment. Every Workflow.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: textMuted,
+                                  letterSpacing: 0.1,
+                                ),
                               ),
                             ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset(logo, fit: BoxFit.contain),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Text(
-                          'OPERATING ENVIRONMENT',
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 2.2,
-                            color: accent,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'KairoOS',
-                          style: TextStyle(
-                            fontSize: 38,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1.2,
-                            color: textPrimary,
-                            height: 1.05,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'One Environment. Every Workflow.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: textMuted,
-                            letterSpacing: 0.1,
                           ),
                         ),
                         const SizedBox(height: 36),
                         SizedBox(
-                          width: 148,
+                          width: 156,
                           child: AnimatedBuilder(
                             animation: _bar,
                             builder: (_, __) => ClipRRect(
@@ -145,27 +253,27 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 24,
-              child: FadeTransition(
-                opacity: _fade,
-                child: Text(
-                  'Work · Research · Create · Think',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.jetBrainsMono(
-                    fontSize: 11,
-                    color: textMuted,
-                    letterSpacing: 0.6,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 24,
+                  child: FadeTransition(
+                    opacity: _textFade,
+                    child: Text(
+                      'Work · Research · Create · Think',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 11,
+                        color: textMuted,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

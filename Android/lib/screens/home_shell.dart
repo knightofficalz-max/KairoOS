@@ -4,6 +4,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../core/api_client.dart';
 import '../core/native_bridge.dart';
 import '../core/offline_store.dart';
+import '../widgets/kairo_motion.dart';
 
 const _kAccent = Color(0xFFFE3605);
 const _kOk = Color(0xFF22C55E);
@@ -281,7 +282,19 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(anim),
+            child: child,
+          ),
+        ),
         child: KeyedSubtree(
           key: ValueKey(_tabIndex),
           child: pages[_tabIndex],
@@ -347,11 +360,7 @@ class _PillTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
+            PulseDot(color: color, size: 6),
             const SizedBox(width: 5),
           ],
           Text(
@@ -469,152 +478,165 @@ class _HomeDashboardTab extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           // Editorial Hero Card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _PillTag(label: syncStatus.toUpperCase(), color: statusColor, dot: true),
-                      IconButton(
-                        tooltip: 'Sync now',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.sync, size: 20),
-                        onPressed: onSyncPressed,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Work. Research.\nCreate. Think.',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.9,
-                      height: 1.06,
+          StaggeredReveal(
+            index: 0,
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _PillTag(label: syncStatus.toUpperCase(), color: statusColor, dot: true),
+                        IconButton(
+                          tooltip: 'Sync now',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.sync, size: 20),
+                          onPressed: onSyncPressed,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    providersCount > 0
-                        ? '$providersCount AI provider(s) saved in encrypted backend vault.'
-                        : 'Configure an AI provider in the Web vault to unlock live completions.',
-                    style: TextStyle(fontSize: 13, color: muted),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: () => onJumpTab(1),
-                          icon: const Icon(Icons.auto_awesome, size: 17),
-                          label: const Text('Ask AI'),
-                        ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Work. Research.\nCreate. Think.',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.9,
+                        height: 1.06,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => onJumpTab(2),
-                          icon: const Icon(Icons.edit_note, size: 19),
-                          label: const Text('Quick Note'),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      providersCount > 0
+                          ? '$providersCount AI provider(s) saved in encrypted backend vault.'
+                          : 'Configure an AI provider in the Web vault to unlock live completions.',
+                      style: TextStyle(fontSize: 13, color: muted),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => onJumpTab(1),
+                            icon: const Icon(Icons.auto_awesome, size: 17),
+                            label: const Text('Ask AI'),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => onJumpTab(2),
+                            icon: const Icon(Icons.edit_note, size: 19),
+                            label: const Text('Quick Note'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 14),
           // 2x2 Measured Metrics Grid
-          GridView.count(
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.42,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              _MetricCard(
-                label: 'NOTES',
-                value: '${summary?['notes_count'] ?? 0}',
-                icon: Icons.description_outlined,
-                onTap: () => onJumpTab(2),
-              ),
-              _MetricCard(
-                label: 'TASKS DONE',
-                value: '${summary?['tasks_completed'] ?? 0}/${summary?['tasks_total'] ?? 0}',
-                icon: Icons.task_alt_outlined,
-                onTap: () => onJumpTab(3),
-              ),
-              _MetricCard(
-                label: 'DOCUMENTS',
-                value: '${summary?['documents_count'] ?? 0}',
-                icon: Icons.menu_book_outlined,
-                onTap: () {},
-              ),
-              _MetricCard(
-                label: 'AGENT RUNS',
-                value: '${summary?['agent_executions'] ?? 0}',
-                icon: Icons.smart_toy_outlined,
-                onTap: () {},
-              ),
-            ],
+          StaggeredReveal(
+            index: 1,
+            child: GridView.count(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.42,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                _MetricCard(
+                  label: 'NOTES',
+                  countValue: (summary?['notes_count'] as num?)?.toInt() ?? 0,
+                  icon: Icons.description_outlined,
+                  onTap: () => onJumpTab(2),
+                ),
+                _MetricCard(
+                  label: 'TASKS DONE',
+                  countValue: (summary?['tasks_completed'] as num?)?.toInt() ?? 0,
+                  suffix: '/${summary?['tasks_total'] ?? 0}',
+                  icon: Icons.task_alt_outlined,
+                  onTap: () => onJumpTab(3),
+                ),
+                _MetricCard(
+                  label: 'DOCUMENTS',
+                  countValue: (summary?['documents_count'] as num?)?.toInt() ?? 0,
+                  icon: Icons.menu_book_outlined,
+                  onTap: () {},
+                ),
+                _MetricCard(
+                  label: 'AGENT RUNS',
+                  countValue: (summary?['agent_executions'] as num?)?.toInt() ?? 0,
+                  icon: Icons.smart_toy_outlined,
+                  onTap: () {},
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           // Focus Profile Selector
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'FOCUS PROFILE',
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.4,
-                      color: _kAccent,
+          StaggeredReveal(
+            index: 2,
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'FOCUS PROFILE',
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.4,
+                        color: _kAccent,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Tailor your workspace context',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: profiles
-                        .map(
-                          (p) => ChoiceChip(
-                            label: Text(p),
-                            selected: focusProfile == p,
-                            selectedColor: _kAccent.withValues(alpha: 0.16),
-                            side: BorderSide(
-                              color: focusProfile == p
-                                  ? _kAccent
-                                  : Theme.of(context).dividerTheme.color ?? Colors.grey,
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tailor your workspace context',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: profiles
+                          .map(
+                            (p) => ChoiceChip(
+                              label: Text(p),
+                              selected: focusProfile == p,
+                              selectedColor: _kAccent.withValues(alpha: 0.16),
+                              side: BorderSide(
+                                color: focusProfile == p
+                                    ? _kAccent
+                                    : Theme.of(context).dividerTheme.color ?? Colors.grey,
+                              ),
+                              onSelected: (_) => onProfileChanged(p),
                             ),
-                            onSelected: (_) => onProfileChanged(p),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 10),
-          Text(
-            'All metrics reflect recorded database rows only — zero simulated stats.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.jetBrainsMono(fontSize: 10, color: muted),
+          StaggeredReveal(
+            index: 3,
+            child: Text(
+              'All metrics reflect recorded database rows only — zero simulated stats.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.jetBrainsMono(fontSize: 10, color: muted),
+            ),
           ),
         ],
       ),
@@ -624,13 +646,15 @@ class _HomeDashboardTab extends StatelessWidget {
 
 class _MetricCard extends StatelessWidget {
   final String label;
-  final String value;
+  final int countValue;
+  final String suffix;
   final IconData icon;
   final VoidCallback onTap;
 
   const _MetricCard({
     required this.label,
-    required this.value,
+    required this.countValue,
+    this.suffix = '',
     required this.icon,
     required this.onTap,
   });
@@ -638,10 +662,9 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.58);
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
+    return PressScale(
+      onTap: onTap,
+      child: Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -663,8 +686,9 @@ class _MetricCard extends StatelessWidget {
                   Icon(icon, size: 17, color: _kAccent),
                 ],
               ),
-              Text(
-                value,
+              CountUpNumber(
+                value: countValue,
+                suffix: suffix,
                 style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
@@ -832,10 +856,17 @@ class _AiTabState extends State<_AiTab> {
                         alignment: Alignment.centerLeft,
                         child: Card(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            child: Text(
-                              'Thinking...',
-                              style: GoogleFonts.jetBrainsMono(fontSize: 12, color: muted),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ThinkingDots(color: _kAccent),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Thinking',
+                                  style: GoogleFonts.jetBrainsMono(fontSize: 11, color: muted),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -1233,45 +1264,53 @@ class _TasksTabState extends State<_TasksTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'TASK PROGRESS',
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.4,
-                        color: _kAccent,
+        StaggeredReveal(
+          index: 0,
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'TASK PROGRESS',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.4,
+                          color: _kAccent,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '$done / $total DONE',
-                      style: GoogleFonts.jetBrainsMono(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: muted,
+                      Text(
+                        '$done / $total DONE',
+                        style: GoogleFonts.jetBrainsMono(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: muted,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: ratio,
-                    minHeight: 6,
-                    backgroundColor: Theme.of(context).dividerTheme.color,
-                    valueColor: const AlwaysStoppedAnimation<Color>(_kAccent),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(begin: 0, end: ratio),
+                      duration: const Duration(milliseconds: 520),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, value, __) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 6,
+                        backgroundColor: Theme.of(context).dividerTheme.color,
+                        valueColor: const AlwaysStoppedAnimation<Color>(_kAccent),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
