@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "basePath": "/api/v1",
+  "auth": {
+    "scheme": "bearer_jwt",
+    "refreshRotation": true,
+    "endpoints": {
+      "register": "POST /api/v1/auth/register",
+      "login": "POST /api/v1/auth/login",
+      "refresh": "POST /api/v1/auth/refresh",
+      "logout": "POST /api/v1/auth/logout",
+      "me": "GET /api/v1/auth/me",
+      "sessions": "GET /api/v1/auth/sessions",
+      "revokeSession": "DELETE /api/v1/auth/sessions/{session_id}",
+      "exportData": "GET /api/v1/account/export",
+      "deleteAccount": "DELETE /api/v1/account"
+    }
+  },
+  "workspaces": {
+    "list": "GET /api/v1/workspaces",
+    "create": "POST /api/v1/workspaces",
+    "update": "PATCH /api/v1/workspaces/{workspace_id}"
+  },
+  "resources": {
+    "health": "GET /api/v1/health",
+    "notes": "/api/v1/notes",
+    "notebooks": "/api/v1/notebooks",
+    "projects": "/api/v1/projects",
+    "tasks": "/api/v1/tasks",
+    "aiProviders": "/api/v1/ai/providers",
+    "conversations": "/api/v1/ai/conversations",
+    "documents": "/api/v1/documents",
+    "research": "/api/v1/research",
+    "knowledge": "/api/v1/knowledge",
+    "agents": "/api/v1/agents",
+    "automations": "/api/v1/automations",
+    "browserCaptures": "/api/v1/browser/captures",
+    "videoAnalyses": "/api/v1/video/analyses",
+    "analytics": "/api/v1/analytics",
+    "sync": "/api/v1/sync"
+  }
+}

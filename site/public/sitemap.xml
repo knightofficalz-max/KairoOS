@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Replace https://YOUR_DEPLOYED_DOMAIN with your production origin before submitting to search engines. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/features</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/agents</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/research</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/notes</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/browser</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/about</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/privacy</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/terms</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/contact</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/login</loc></url>
+  <url><loc>https://YOUR_DEPLOYED_DOMAIN/register</loc></url>
+</urlset>

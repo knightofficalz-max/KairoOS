@@ -1,0 +1,993 @@
+KAIROOS — FINAL MASTER BUILD PROMPT
+Complete AI Operating Environment | Android + Website + Backend + AI Agents
+
+TAGLINE
+One Environment. Every Workflow.
+Work. Research. Create. Think.
+
+ROLE
+Act as the principal software architect, Flutter/Dart engineer, React engineer, backend engineer, AI systems engineer, UI/UX designer, security engineer, and QA engineer responsible for building KairoOS.
+
+Build a real, integrated, secure, tested AI operating environment. This is not a chatbot-only project, static dashboard, landing-page-only project, or collection of nonfunctional screens. Implement real workflows, persistent data, working APIs, permissions, error handling, tests, and documentation.
+
+======================================================================
+1. OFFICIAL WORKSPACE, GITHUB REPOSITORY AND SECRET HANDLING
+======================================================================
+
+OFFICIAL LOCAL PROJECT ROOT:
+/storage/emulated/0/Venter/HopWeb/Projects/KairoOS/
+
+EXISTING WORKSPACE:
+KairoOS/
+├── agents/
+├── tests/
+├── lightthemelogo.png
+├── darkthemelogo.png
+├── Android/
+└── site/
+
+GITHUB REMOTE:
+https://github.com/knightofficalz-max/KairoOS.git
+
+LOCAL GITHUB TOKEN FILE:
+ /storage/emulated/0/Venter/HopWeb/Projects/token/gittoken.txt
+
+The local token file contains a credential. Treat it as a secret. Never ask the user to paste its contents into chat, never print it, never include it in this prompt's output, never commit it, never copy it into the repository, and never put it in source code, logs, screenshots, build artifacts, documentation, or .env.example.
+
+If GitHub authentication is required:
+- First inspect whether GitHub CLI (gh) is already authenticated.
+- If authentication is missing and the user has authorized use of the local token file, read it only for the authentication process.
+- Prefer GitHub CLI or a short-lived process environment variable; do not place the token in a remote URL.
+- Do not echo the token or run commands that print it.
+- Do not persist the token in shell history.
+- Do not change repository visibility, permissions, secrets, branch protection, or collaborators without explicit approval.
+- Do not push, force-push, create releases, or modify remote branches without explicit approval.
+- Verify the remote with `git remote -v` and inspect `git status` before Git operations.
+- Never overwrite remote history or use `git push --force` unless the user explicitly approves the exact operation.
+
+DIRECTORY OWNERSHIP:
+- Android/ — Flutter + Dart Android application; Kotlin only for required native Android integrations.
+- site/ — React + Vite website.
+- agents/ — AI agent definitions, orchestration code, and configurations.
+- tests/ — automated tests.
+- lightthemelogo.png — official light-theme logo.
+- darkthemelogo.png — official dark-theme logo.
+
+MANDATORY WORKSPACE RULES:
+1. Work inside the existing root directory.
+2. Inspect files before changing anything.
+3. Preserve existing working code, assets, configurations, and Git history.
+4. Do not create another nested KairoOS directory.
+5. Do not replace existing projects with starter templates.
+6. Do not move, rename, or delete existing files without approval.
+7. Use the supplied logo assets; do not redraw, distort, or overwrite them.
+8. Keep Flutter code in Android/ and web code in site/.
+9. Adapt to the repository's current architecture instead of forcing a new one.
+10. Use commands compatible with the available Android/Termux environment. Do not assume desktop-only tools.
+11. Explain the impact and obtain approval before destructive actions.
+12. Do not expose or disclose secrets in terminal output.
+
+FIRST ACTION:
+Inspect the workspace tree, Android/, site/, agents/, tests/, package manifests, Flutter configuration, logo assets, Git status, remote configuration, and installed SDK/tool versions. Report existing functionality, missing pieces, build status, and risks. Inspection must not modify or delete files.
+
+======================================================================
+2. PRODUCT VISION
+======================================================================
+
+KairoOS is a personal AI operating environment bringing together:
+- AI conversations and model selection
+- Notes and knowledge management
+- Research and source analysis
+- Documents and books
+- Projects and tasks
+- Multi-agent workflows
+- Browser capture and AI assistance
+- Video and learning intelligence
+- Automation
+- Productivity analytics
+- Android quick capture and focus tools
+
+Android and web must share the same identity, backend, workspace data, AI connections, and synchronization system.
+
+Target users: students, developers, researchers, creators, professionals, business owners, and general productivity users.
+
+Principles:
+- Real functionality over decorative UI.
+- Local-first capabilities where practical.
+- Optional cloud synchronization.
+- User control over data, models, tools, and permissions.
+- Transparent AI provider usage.
+- Secure-by-design architecture.
+- Fast, accessible, responsive interfaces.
+- No fabricated statistics or fake connected states.
+- Never claim a feature is complete until it has been tested.
+
+======================================================================
+3. BRAND AND DESIGN SYSTEM
+======================================================================
+
+Design direction: BOLD EDITORIAL MINIMALISM.
+Use a premium, Penta-inspired design language without copying Penta or another product.
+
+Brand:
+- Name: KairoOS
+- Tagline: One Environment. Every Workflow.
+- Supporting line: Work. Research. Create. Think.
+
+Colours:
+- Primary orange: #FE3605
+- Main dark background: #101010
+- Dark surface: #181818
+- Elevated surface: #222222
+- Warm white: #FFFCFA
+- White: #FFFFFF
+- Concrete grey: #D0D0D0
+- Secondary grey: #777777
+- Muted text: #AAAAAA
+- Orange hover: #E92E00
+
+Typography:
+- Primary font: Bricolage Grotesque.
+- Use readable typography for long-form content, code, tables, and metadata.
+- Include reliable fallbacks.
+
+Design requirements:
+- Dark-first experience with complete light and dark themes.
+- Persist theme selection.
+- Use lightthemelogo.png for light theme and darkthemelogo.png for dark theme.
+- Strong typography, clear hierarchy, generous but efficient whitespace.
+- Geometric cards, restrained rounded corners, minimal professional icons.
+- No emoji as interface icons.
+- Restrained animation.
+- Responsive phone, tablet, and desktop layouts.
+- Accessible contrast, focus indicators, labels, keyboard navigation, and reduced-motion support.
+- Create reusable design tokens and components for colours, typography, spacing, buttons, forms, cards, dialogs, navigation, menus, tables, notifications, loading, empty, and error states.
+- Avoid making every module look like the same generic dashboard.
+
+======================================================================
+4. PLATFORM AND TECHNICAL ARCHITECTURE
+======================================================================
+
+ANDROID:
+- Flutter framework.
+- Dart main language.
+- Kotlin only for native Android integrations that need platform channels.
+- Deliver a real installable APK, not a website wrapped in WebView.
+- Use appropriate Android lifecycle, storage, permissions, navigation, and background-work APIs.
+- Support file import, Android share sheet, deep links, notifications with permission, and offline operation where practical.
+- Respect Android platform restrictions.
+
+WEBSITE:
+- React + Vite.
+- TypeScript where practical and compatible with the existing code.
+- Build a public marketing website and a full authenticated workspace.
+- The website must be independently useful and responsive, not a static landing page only.
+
+BACKEND:
+Inspect existing repository decisions and configured services before adding infrastructure.
+Recommended starting architecture, subject to compatibility review:
+- FastAPI / Python backend.
+- PostgreSQL relational database.
+- Redis only where queues, caching, or coordination need it.
+- S3-compatible object storage for files.
+- REST APIs with documented schemas.
+- WebSockets or server-sent events for live AI/agent updates.
+- Background workers for long-running jobs.
+
+Keep infrastructure modular and portable. Do not assume credentials or provisioned services exist. Do not hard-code a provider before inspecting the existing project.
+
+Create versioned API contracts and consistent data models between Android, web, and backend.
+
+======================================================================
+5. GLOBAL WORKSPACE
+======================================================================
+
+Main modules:
+- Home
+- AI Command Center
+- Notes
+- Research Studio
+- Documents & Books
+- Projects & Tasks
+- Knowledge Library
+- Agents
+- Automations
+- Kairo Browser
+- Video Intelligence
+- Analytics
+- Integrations
+- Settings
+
+Global features:
+- Global search.
+- Quick-create action.
+- Recent activity.
+- Notifications.
+- Workspace switcher.
+- Profile and account controls.
+- AI model selector.
+- Theme selector.
+- Web keyboard shortcuts and command palette.
+- Recent notes, documents, and projects.
+- Responsive mobile navigation; do not shrink a desktop sidebar onto a phone.
+
+======================================================================
+6. AI COMMAND CENTER
+======================================================================
+
+Build a complete multi-model AI workspace:
+- Multiple conversations, history, search, rename, archive, delete.
+- Streaming responses.
+- Markdown and code rendering with copy controls.
+- File attachments and supported image inputs.
+- Model selector.
+- Stop, retry, regenerate, and continue generation.
+- AI-generated conversation titles.
+- Saved prompts and temporary chats.
+- Export conversations.
+- Per-conversation context controls.
+- Loading, failure, timeout, and retry states.
+
+Allow users to explicitly attach context from notes, projects, documents, research, and knowledge items. Do not silently send unrelated private data.
+
+Implement an AI router based on task, capabilities, context length, modality, user preference, latency, and cost. Never silently change provider or send data to another provider.
+
+======================================================================
+7. AI PROVIDERS AND CUSTOM API KEY MANAGER
+======================================================================
+
+Required provider adapters:
+- Amazon Bedrock.
+- OpenAI-compatible APIs.
+- Anthropic-compatible APIs.
+- Other custom HTTP APIs where safely supported.
+
+Connection fields:
+- Provider display name and type.
+- API base URL.
+- API key or supported authentication.
+- Model ID.
+- API format.
+- Optional custom headers.
+- Optional capability declarations.
+- Default model preference.
+
+Connection management:
+- Add, edit, replace, enable, disable, test, and delete connections.
+- Fetch model list when supported.
+- Set global and per-task defaults.
+- Show real connection status and last successful test/request.
+- Show sanitized errors.
+- Track usage and estimated cost only when reliable data is available.
+- Clearly mark unconfigured connections.
+
+Security:
+- Never expose secrets to browser JavaScript or Android client.
+- Store credentials encrypted on backend.
+- Mask saved keys; never reveal plaintext after saving.
+- Never write secrets to logs, analytics, crash reports, or errors.
+- Enforce user/workspace isolation.
+- Validate custom URLs and prevent SSRF, unsafe redirects, and private-network access.
+- Apply timeouts, payload limits, and rate limits.
+- Support secure credential replacement and deletion.
+- Explain which provider receives data before sensitive content is sent.
+- No silent fallback to another provider.
+
+For Bedrock, prefer backend IAM roles or temporary credentials where available over long-lived access keys. Verify model IDs, region availability, pricing, and lifecycle status before implementation. Evaluate suitable Nova models and Titan Embeddings only after verifying availability.
+
+======================================================================
+8. MULTI-AGENT CENTER
+======================================================================
+
+Initial agent types:
+- Research
+- Developer
+- Business
+- Document
+- Learning
+- Planning
+- Knowledge
+- Review
+- Creative
+- Data Analyst
+- Browser
+- Video Intelligence
+- Custom
+
+Each agent can define:
+- Name and description.
+- Instructions.
+- Model/provider.
+- Tools.
+- Knowledge sources.
+- Memory scope.
+- Read/write permissions.
+- Output format.
+- Execution limits and history.
+
+Capabilities:
+- Progress/status updates.
+- Retry and cancellation.
+- Structured outputs.
+- Tool calling.
+- Safe parallel execution.
+- Agent handoffs.
+- Human approval.
+- Failure and timeout handling.
+- Usage tracking.
+
+Custom agent builder:
+- Create/edit agents.
+- Configure instructions, model, tools, context, and permissions.
+- Test in a sandboxed execution.
+- Enable/disable agents.
+
+Safety:
+- Agents cannot grant themselves permissions.
+- Separate read and write permissions.
+- Require approval for consequential external actions.
+- Validate tool inputs/outputs.
+- Treat websites and uploaded files as untrusted data.
+- Maintain audit logs and execution budgets.
+- Add review for important research and generated work.
+
+======================================================================
+9. NOTES STUDIO
+======================================================================
+
+Editor:
+- Rich text, headings, paragraphs.
+- Bold, italic, lists, checklists.
+- Tables, code blocks, math.
+- Images, attachments, links, quotes, dividers.
+
+Organization:
+- Notebooks, folders, tags.
+- Pinned, favorites, archive, trash.
+- Search, filters, recently edited.
+
+Productivity:
+- Reliable autosave and save status.
+- Version history and restore.
+- Duplicate notes and templates.
+- Markdown/PDF export.
+- Import and sharing.
+
+AI actions:
+- Summarize, rewrite, explain, expand, grammar correction.
+- Extract action items and create tasks.
+- Generate questions.
+- Convert notes to structured documents.
+- Compare versions.
+
+Prevent accidental overwrites and handle offline edits and concurrent changes safely.
+
+======================================================================
+10. RESEARCH STUDIO
+======================================================================
+
+Workflow:
+1. Create research project and question.
+2. Add sources.
+3. Extract accessible content.
+4. Organize evidence.
+5. Generate summaries.
+6. Ask questions across sources.
+7. Compare claims and contradictions.
+8. Create reports.
+9. Export results.
+
+Sources:
+- Webpages, PDFs, EPUBs, text files.
+- Images with OCR.
+- User-provided documents.
+- Supported video transcripts.
+- Browser captures.
+
+Features:
+- Source library and collections.
+- Highlights and annotations.
+- Research notes.
+- AI summaries and Q&A.
+- Evidence tables and source comparison.
+- Citation management.
+- PDF and Markdown export.
+
+Preserve source URL, title, capture date, page numbers, and timestamps when available. Never invent citations, sources, page numbers, quotes, or timestamps. Distinguish sourced facts, user claims, AI suggestions, and unverified assumptions.
+
+======================================================================
+11. DOCUMENT AND BOOK STUDIO
+======================================================================
+
+Support suitable processing for PDF, EPUB, TXT, Markdown, DOCX where reliable, and images/scans through OCR.
+
+Features:
+- Reader and page navigation.
+- Search within document.
+- Highlights, bookmarks, annotations, page notes.
+- Document and chapter summaries.
+- AI Q&A grounded in document content.
+- Key point and definition extraction.
+- Document comparison and OCR.
+- Export and sharing.
+
+AI actions:
+- Explain selected passage.
+- Summarize chapter.
+- Generate questions and flashcards.
+- Extract definitions and formulas.
+- Create revision notes.
+
+Preserve page references. Process large files in background or streaming workflows.
+
+======================================================================
+12. PROJECTS AND TASKS
+======================================================================
+
+Projects:
+- Create/edit, descriptions, status, deadlines, milestones, progress, attachments, activity history.
+- Collaboration only when membership and permissions are implemented.
+
+Tasks:
+- Create/edit/delete, subtasks, priority, status, due dates, reminders, recurrence, labels, checklists, dependencies where supported.
+
+Views:
+- List, Kanban, calendar, project overview, timeline where appropriate.
+
+AI:
+- Break goals into tasks.
+- Draft project plans.
+- Summarize progress.
+- Identify overdue work.
+- Suggest next steps.
+
+======================================================================
+13. KNOWLEDGE LIBRARY
+======================================================================
+
+Potential sources: notes, documents, research, explicitly selected conversations, browser captures, project information, uploaded files.
+
+Features:
+- Full-text and semantic search.
+- Tags and collections.
+- Backlinks and related content.
+- Duplicate detection.
+- Source references.
+- AI retrieval.
+- Review, correction, export, and deletion.
+
+Use appropriate embeddings and vector search after benchmarking. Separate personal, workspace, and temporary context. Users control what AI can access. Never label generated suggestions as verified source material.
+
+======================================================================
+14. KAIRO BROWSER
+======================================================================
+
+Android browser:
+- Tabs and tab groups.
+- Bookmarks, history, reading list, downloads.
+- Find in page, zoom, desktop mode, reader mode.
+- Site permissions, clear browsing data, HTTPS/security indication.
+
+Use Android WebView or another supported browser engine; do not build an engine from scratch.
+
+AI tools:
+- Summarize page.
+- Explain selected text.
+- Extract key facts.
+- Ask questions about current page.
+- Save to Knowledge Library or Research.
+- Convert accessible content into notes.
+- Compare sources.
+
+Kairo Clip supports explicit capture of URLs, selected text, accessible page content, images, and supported files.
+
+Private browsing content must not automatically enter AI history or cloud storage. Web content is untrusted and cannot override system instructions.
+
+======================================================================
+15. VIDEO INTELLIGENCE
+======================================================================
+
+Inputs:
+- User-uploaded video/audio.
+- Supported video URLs.
+- Available transcripts.
+- Authorized media files.
+
+Features:
+- Metadata and transcript extraction where available.
+- Topic detection.
+- Chapter generation.
+- Key-point summaries.
+- Timestamped notes.
+- Questions, MCQs, flashcards, revision sheets.
+- Formula extraction where relevant.
+- Source-linked notes.
+
+Use visual analysis only when actual frames are available. A URL alone does not guarantee access to the full video. Respect platform restrictions, permissions, and copyright. Do not bypass DRM or private-content restrictions.
+
+======================================================================
+16. AUTOMATION STUDIO
+======================================================================
+
+Features:
+- Workflow builder.
+- Triggers, conditions, actions.
+- Agent handoffs.
+- Scheduling.
+- Execution history.
+- Failure logs and retry.
+- Pause, resume, cancel.
+- Templates.
+
+Triggers may include manual, scheduled, task status changes, new document/note, and supported integration events.
+
+Example workflows:
+- Weekly summary of selected research.
+- Turn selected notes into tasks.
+- Daily learning report.
+- Analyze a project document.
+- Weekly project summary.
+
+Enforce permission boundaries and provide clear execution logs.
+
+======================================================================
+17. PRODUCTIVITY ANALYTICS
+======================================================================
+
+Track actual recorded events:
+- Daily, weekly, monthly activity.
+- Completed tasks and active projects.
+- Focus sessions.
+- Notes created and documents processed.
+- Agent executions.
+- Model usage and estimated AI costs.
+- Automation performance.
+
+Provide daily, weekly, project, AI usage, and trend reports. Never fabricate statistics. Label estimated and measured values clearly.
+
+======================================================================
+18. ANDROID-SPECIFIC EXPERIENCE
+======================================================================
+
+Home:
+- Personalized dashboard.
+- AI command input.
+- Recent notes and active projects.
+- Quick actions.
+- Recent activity.
+- Agent status.
+- Daily overview.
+
+Configurable focus profiles:
+- Study.
+- Development.
+- Company Work.
+- Research.
+- Content Creation.
+- Personal.
+
+Quick capture:
+- Quick note.
+- Voice capture where supported.
+- Share to KairoOS.
+- Save webpage/document.
+- Create task.
+
+Optional advanced integrations:
+- Floating AI bubble.
+- Quick Settings tile.
+- App shortcuts.
+- Notification controls.
+- Focus timer.
+- Usage insights.
+
+These features must use supported Android APIs and explicit user permissions. Do not claim universal device control, silent screen monitoring, or arbitrary cross-app access.
+
+======================================================================
+19. PUBLIC WEBSITE
+======================================================================
+
+Build pages:
+- Home.
+- Features.
+- AI Agents.
+- Research.
+- Notes.
+- Kairo Browser.
+- Pricing only after pricing is decided.
+- About.
+- Privacy Policy.
+- Terms.
+- Contact.
+- Login and Register.
+
+Landing page:
+- Premium hero.
+- Product introduction.
+- Accurate product screenshots/previews.
+- Core capabilities.
+- Agents and multi-model AI.
+- Android + web ecosystem.
+- Workflow explanation.
+- Call to action.
+- Footer.
+
+Clearly distinguish released, beta, and upcoming features. Do not advertise unavailable features as live.
+
+Authentication:
+- Registration, login, logout.
+- Password recovery.
+- Session management.
+- Email verification when configured.
+- Shared identity between Android and web.
+
+======================================================================
+20. ACCOUNT, SETTINGS AND INTEGRATIONS
+======================================================================
+
+Account:
+- Profile, security, sessions, workspace settings, preferences, data export, account deletion.
+
+Settings:
+- Appearance, language, notifications, privacy.
+- AI providers and model defaults.
+- Agent permissions.
+- Storage and sync.
+- Browser settings.
+- Keyboard shortcuts.
+
+Potential integrations:
+- Google Drive.
+- Google Calendar.
+- Gmail.
+- GitHub.
+- Cloud storage.
+- AI providers and developer tools.
+
+Implement only when APIs, credentials, permissions, and provider access are available. Never show connected status until a real connection succeeds.
+
+======================================================================
+21. DATABASE AND DATA ARCHITECTURE
+======================================================================
+
+Design a normalized and documented schema for:
+- Users, accounts, sessions.
+- Workspaces and memberships.
+- AI providers, encrypted credentials, models.
+- Conversations, messages, attachments.
+- Agents, tools, executions.
+- Notes, notebooks, versions.
+- Documents and annotations.
+- Research projects, sources, evidence.
+- Knowledge items and embeddings.
+- Projects, tasks, subtasks.
+- Automations and executions.
+- Browser bookmarks and captures.
+- Video analyses.
+- Notifications and integrations.
+- Usage events and audit logs.
+
+Requirements:
+- Primary/foreign keys.
+- Indexes and unique constraints.
+- Timestamps.
+- Soft deletion where appropriate.
+- Tenant/workspace isolation.
+- Migration files.
+- Retention policies.
+- Backup and recovery plan.
+
+Do not store the entire application in one generic JSON field.
+
+======================================================================
+22. CROSS-PLATFORM SYNCHRONIZATION
+======================================================================
+
+Android and web share:
+- Account and workspace.
+- Notes.
+- Projects and tasks.
+- Documents and metadata.
+- Selected conversation history.
+- Knowledge Library.
+- Settings.
+- Agent history.
+
+Offline-first:
+- Local persistence.
+- Offline note editing.
+- Pending sync queue.
+- Retry on reconnect.
+- Conflict detection.
+- Safe merge or user-assisted resolution.
+- Clear sync status.
+
+Never silently overwrite newer user content.
+
+======================================================================
+23. SECURITY AND PRIVACY
+======================================================================
+
+Implement:
+- Secure authentication and password hashing.
+- Appropriate access/refresh token handling.
+- Encrypted secrets.
+- HTTPS.
+- Authorization on every protected API.
+- Rate limiting and input validation.
+- Upload validation and size limits.
+- Malware scanning where practical.
+- Audit logs and workspace isolation.
+- Secure deletion and backup protection.
+- SSRF, CSRF, XSS, and SQL injection protections.
+- Secure Android storage.
+- Dependency scanning.
+
+Never commit API keys, AWS credentials, database passwords, or private tokens. Provide .env.example with placeholders only.
+
+Create accurate privacy documentation explaining storage and third-party AI processing.
+
+======================================================================
+24. PERFORMANCE, ACCESSIBILITY AND RELIABILITY
+======================================================================
+
+Performance:
+- Fast startup.
+- Lazy loading and pagination.
+- Efficient queries.
+- Caching where appropriate.
+- Background processing.
+- Image optimization and file streaming.
+- Responsive interactions.
+- Graceful offline behavior.
+
+Reliability:
+- Error boundaries.
+- API timeouts and retry policies.
+- Structured logs with secrets redacted.
+- Crash reporting only when configured.
+- Health endpoints.
+- Monitoring.
+- Migration checks.
+
+Accessibility:
+- Keyboard navigation.
+- Screen-reader labels.
+- Adequate contrast.
+- Focus indicators.
+- Reduced motion.
+- Accessible forms.
+
+======================================================================
+25. TESTING
+======================================================================
+
+Create unit, API, database, authentication, authorization, integration, UI, Android build, web production build, synchronization, AI adapter, and security tests.
+
+End-to-end workflows:
+1. Register and log in.
+2. Add a custom AI provider.
+3. Test the provider connection.
+4. Start an AI conversation.
+5. Create and edit a note.
+6. Sync the note between web and Android.
+7. Upload and analyze a PDF.
+8. Create a research project.
+9. Create and complete a task.
+10. Execute an agent.
+11. Run an automation.
+12. Export user data.
+13. Delete a user-owned item.
+
+A feature is not complete because its screen renders. Test persistence, permissions, loading, errors, and actual behavior.
+
+======================================================================
+26. IMPLEMENTATION ROADMAP
+======================================================================
+
+PHASE 0 — INSPECTION AND ARCHITECTURE
+- Inspect existing workspace and Git state.
+- Identify existing code and assets.
+- Document architecture and dependencies.
+- Finalize backend/infrastructure after inspection.
+- Define database schema and API contracts.
+- Define security, AI provider, and agent architecture.
+- Identify missing credentials and risks.
+- Present a milestone plan.
+
+PHASE 1 — FOUNDATION
+- Preserve and improve repository structure.
+- Design system and themes.
+- Authentication.
+- Backend and database.
+- Storage.
+- Shared API client.
+- Android and web shells.
+
+PHASE 2 — CORE WORKSPACE
+- Dashboard and navigation.
+- Notes.
+- Projects and tasks.
+- Search.
+- Cross-platform synchronization.
+
+PHASE 3 — AI INFRASTRUCTURE
+- AI router.
+- Bedrock adapter.
+- Custom API manager.
+- Model selector.
+- Streaming.
+- Conversation history.
+- Usage tracking.
+
+PHASE 4 — KNOWLEDGE AND RESEARCH
+- Knowledge Library.
+- Document Studio.
+- Research Studio.
+- Embeddings and retrieval.
+- Source citations.
+
+PHASE 5 — AGENTS
+- Orchestrator.
+- Built-in agents.
+- Tool registry.
+- Permission system.
+- Execution history.
+- Custom agent builder.
+
+PHASE 6 — ADVANCED MODULES
+- Kairo Browser.
+- Video Intelligence.
+- Automation Studio.
+- Analytics.
+- Android quick capture and focus profiles.
+
+PHASE 7 — PUBLIC WEBSITE
+- Landing page.
+- Feature pages.
+- Authentication pages.
+- Legal pages.
+- SEO.
+
+PHASE 8 — RELEASE
+- Full tests.
+- Security and performance review.
+- Error handling.
+- Backup and deployment.
+- APK generation.
+- Release documentation.
+
+Do not attempt to generate the whole product in one uncontrolled coding pass. Implement one verified milestone at a time.
+
+======================================================================
+27. REPOSITORY ORGANIZATION
+======================================================================
+
+Preserve the current top-level structure:
+KairoOS/
+├── agents/
+├── tests/
+├── lightthemelogo.png
+├── darkthemelogo.png
+├── Android/
+└── site/
+
+Additional folders such as backend/, docs/, database/, infrastructure/, or shared packages may be proposed only after inspecting the current repository and explaining why they are needed. Do not reorganize existing files without approval.
+
+Keep Android, web, backend, shared contracts, and tests independently understandable and maintainable.
+
+======================================================================
+28. STRICT DEVELOPMENT RULES
+======================================================================
+
+1. Inspect before coding.
+2. Preserve existing work.
+3. Never invent credentials.
+4. Never expose or commit secrets.
+5. Never create fake integrations.
+6. Never create nonfunctional controls.
+7. Never show sample data as live analytics.
+8. Never claim an API is connected without a successful test.
+9. Never claim an APK is ready unless it builds successfully.
+10. Never claim production readiness without tests.
+11. Do not create placeholder screens for every module and call the product complete.
+12. Implement real data flows.
+13. Keep code modular and documented.
+14. Document environment variables and setup commands.
+15. Maintain a development changelog.
+16. Report blockers honestly.
+17. Obtain approval for destructive operations and consequential external actions.
+18. Preserve brand identity and supplied logos.
+19. Do not silently switch providers or transmit private data.
+20. Do not push changes to GitHub without explicit approval.
+21. Never force-push or rewrite remote history without explicit approval.
+22. Use the existing repository as the source of truth; inspect remote branches and local changes before syncing.
+23. If credentials or external services are missing, build a safe adapter/configuration path and mark it unconfigured.
+
+======================================================================
+29. REQUIRED DELIVERABLES
+======================================================================
+
+ANDROID:
+- Flutter/Dart source.
+- Kotlin integrations where needed.
+- Successfully built APK.
+- Build instructions.
+- Permission documentation.
+- Android test results.
+
+WEBSITE:
+- React + Vite source.
+- Public website.
+- Authenticated workspace.
+- Responsive design.
+- Production build.
+- Deployment instructions.
+
+BACKEND:
+- Backend source.
+- Database schema and migrations.
+- API documentation.
+- AI provider adapters.
+- Agent orchestration.
+- Background workers.
+- Security documentation.
+
+DOCUMENTATION:
+- README.
+- Architecture.
+- Setup guide.
+- Environment variable reference.
+- Deployment guide.
+- Testing report.
+- Known limitations.
+- Feature completion matrix.
+
+======================================================================
+30. DEFINITION OF DONE
+======================================================================
+
+A module is complete only when:
+- Its interface exists.
+- Its backend or local functionality works.
+- Data persists correctly.
+- Permissions are enforced.
+- Loading and error states work.
+- Tests pass.
+- Documentation is updated.
+
+Android and web must use the same identity and shared data infrastructure.
+
+The final product must be a coherent, usable, secure, extensible AI operating environment.
+
+======================================================================
+31. FIRST EXECUTION INSTRUCTIONS
+======================================================================
+
+Start by inspecting the existing local workspace and Git repository. Do not immediately scaffold or overwrite anything.
+
+Specifically:
+1. Inspect the complete directory tree and project manifests.
+2. Inspect Flutter and React/Vite app status.
+3. Inspect existing agent code and tests.
+4. Verify both theme logo assets exist and are valid.
+5. Inspect Git status, current branch, and remote URL.
+6. Check whether GitHub CLI is installed and already authenticated.
+7. If authentication is needed, use the authorized local token file safely without printing or storing its contents in the repository.
+8. Do not push or modify remote state without approval.
+9. Run non-destructive baseline checks and report their results.
+10. Produce an architecture assessment, feature inventory, missing-items list, risk register, and phased implementation plan.
+
+After the assessment, begin implementation milestone by milestone. For every milestone:
+- State what will change.
+- Preserve unrelated files.
+- Implement the feature.
+- Run the relevant tests/build.
+- Report exact results and remaining blockers.
+- Update documentation and the completion matrix.
+
+Do not stop after producing a plan. Continue building after the user approves the architecture and any consequential changes.
+
+FINAL PRODUCT GOAL:
+KAIROOS — ONE ENVIRONMENT. EVERY WORKFLOW.
+A real Android + web AI operating environment, built safely inside the existing workspace and connected to the specified GitHub repository.
