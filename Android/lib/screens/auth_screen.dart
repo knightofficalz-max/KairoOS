@@ -401,7 +401,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 controller: _serverCtrl,
                                 style: GoogleFonts.jetBrainsMono(fontSize: 12),
                                 decoration: _pillDecoration(
-                                  hint: 'https://your-api-domain/api/v1',
+                                  hint: 'https://kairoos-api.onrender.com/api/v1',
                                   fill: fieldFill,
                                   hintColor: textMuted,
                                 ),

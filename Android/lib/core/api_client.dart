@@ -20,12 +20,18 @@ class KairoApiClient {
   static const _workspaceKey = 'kairoos_workspace_id';
   static const _baseUrlKey = 'kairoos_api_base_url';
 
+  static const defaultBaseUrl = 'https://kairoos-api.onrender.com/api/v1';
+
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   final http.Client _http = http.Client();
 
   Future<String> getBaseUrl() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_baseUrlKey) ?? 'http://10.0.2.2:8000/api/v1';
+    final saved = prefs.getString(_baseUrlKey);
+    if (saved == null || saved.isEmpty || saved == 'http://10.0.2.2:8000/api/v1') {
+      return defaultBaseUrl;
+    }
+    return saved;
   }
 
   Future<void> setBaseUrl(String url) async {
@@ -60,11 +66,13 @@ class KairoApiClient {
     final refresh = await _secureStorage.read(key: _refreshKey);
     if (refresh == null || refresh.isEmpty) return false;
     final base = await getBaseUrl();
-    final resp = await _http.post(
-      Uri.parse('$base/auth/refresh'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'refresh_token': refresh}),
-    );
+    final resp = await _http
+        .post(
+          Uri.parse('$base/auth/refresh'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh_token': refresh}),
+        )
+        .timeout(const Duration(seconds: 65));
     if (resp.statusCode != 200) {
       await clearTokens();
       return false;
@@ -96,23 +104,24 @@ class KairoApiClient {
 
     final uri = Uri.parse('$base$path');
     late http.Response resp;
+    const reqTimeout = Duration(seconds: 65);
 
     switch (method.toUpperCase()) {
       case 'GET':
-        resp = await _http.get(uri, headers: headers).timeout(const Duration(seconds: 25));
+        resp = await _http.get(uri, headers: headers).timeout(reqTimeout);
         break;
       case 'POST':
         resp = await _http
             .post(uri, headers: headers, body: body != null ? jsonEncode(body) : null)
-            .timeout(const Duration(seconds: 25));
+            .timeout(reqTimeout);
         break;
       case 'PATCH':
         resp = await _http
             .patch(uri, headers: headers, body: body != null ? jsonEncode(body) : null)
-            .timeout(const Duration(seconds: 25));
+            .timeout(reqTimeout);
         break;
       case 'DELETE':
-        resp = await _http.delete(uri, headers: headers).timeout(const Duration(seconds: 25));
+        resp = await _http.delete(uri, headers: headers).timeout(reqTimeout);
         break;
       default:
         throw ArgumentError('Unsupported HTTP method: $method');
