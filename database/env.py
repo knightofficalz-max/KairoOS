@@ -16,6 +16,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from backend.app.core.config import get_settings  # noqa: E402
 from backend.app.db.base import Base  # noqa: E402
+from backend.app.db.session import normalize_database_url  # noqa: E402
 from backend.app.db import models  # noqa: F401, E402
 
 config = context.config
@@ -26,7 +27,8 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    return os.getenv("KAIROOS_DATABASE_URL") or get_settings().database_url
+    raw = os.getenv("KAIROOS_DATABASE_URL") or get_settings().database_url
+    return normalize_database_url(raw)
 
 
 def run_migrations_offline() -> None:

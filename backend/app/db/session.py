@@ -20,16 +20,29 @@ def _configure_sqlite_pragma(dbapi_connection, _connection_record) -> None:
     cursor.close()
 
 
+def normalize_database_url(url: str) -> str:
+    """Ensure PostgreSQL URLs (e.g. Neon) target the installed psycopg v3 driver."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 def build_engine(database_url: str | None = None) -> Engine:
-    url = database_url or get_settings().database_url
+    url = normalize_database_url(database_url or get_settings().database_url)
     connect_args = {}
+    engine_kwargs: dict = {"future": True}
     if url.startswith("sqlite:///"):
         db_path = url.replace("sqlite:///", "", 1)
         if db_path != ":memory:":
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         connect_args["check_same_thread"] = False
+    elif url.startswith("postgresql"):
+        engine_kwargs["pool_pre_ping"] = True
+        engine_kwargs["pool_recycle"] = 300
 
-    engine = create_engine(url, connect_args=connect_args, future=True)
+    engine = create_engine(url, connect_args=connect_args, **engine_kwargs)
     if url.startswith("sqlite"):
         event.listen(engine, "connect", _configure_sqlite_pragma)
     return engine
