@@ -63,7 +63,7 @@ export const HomePage: React.FC = () => (
               <div className="ref-phone-island" />
               <div className="ref-phone-aura" />
               <img
-                src="/lightthemelogo.png"
+                src={`${import.meta.env.BASE_URL}lightthemelogo.png`}
                 alt="KairoOS"
                 style={{ width: 58, height: 58, objectFit: 'contain', position: 'relative', zIndex: 1 }}
               />

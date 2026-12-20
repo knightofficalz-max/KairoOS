@@ -50,7 +50,7 @@ export const App: React.FC = () => (
   <ThemeProvider>
     <AuthProvider>
       <SplashOverlay />
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kairoos-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: alembic -c database/alembic.ini upgrade head && uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: KAIROOS_ENV
+        value: production
+      - key: KAIROOS_JWT_SECRET
+        generateValue: true
+      - key: KAIROOS_VAULT_MASTER_KEY
+        sync: false
+      - key: KAIROOS_DATABASE_URL
+        sync: false
+      - key: KAIROOS_CORS_ORIGINS
+        sync: false

@@ -26,7 +26,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const setTheme = (next: ThemeMode) => setThemeState(next);
   const toggleTheme = () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  const logoSrc = theme === 'light' ? '/lightthemelogo.png' : '/darkthemelogo.png';
+  const logoSrc = `${import.meta.env.BASE_URL}${theme === 'light' ? 'lightthemelogo.png' : 'darkthemelogo.png'}`;
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggleTheme, logoSrc }}>
